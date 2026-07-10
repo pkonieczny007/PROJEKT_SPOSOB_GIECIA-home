@@ -87,11 +87,11 @@
       <p class="pomoc">
         Czytane są pliki <strong>baza_sposobu_giecia*.xlsx/.xlsm</strong> z wierzchu
         katalogu (podfoldery, np. <strong>backupy/</strong>, są pomijane); przy
-        zdublowanym kluczu wygrywa najnowszy plik:
+        zdublowanym kluczu wygrywa najnowszy plik. Kliknij, aby pobrać:
       </p>
-      <ul class="uwagi">
+      <ul class="pliki-bazy">
         {% for nazwa in pliki_bazy %}
-          <li>{{ nazwa }}</li>
+          <li><a href="{{ url_for('pobierz_baze', nazwa=nazwa) }}" download>{{ nazwa }}</a></li>
         {% endfor %}
       </ul>
       {% endif %}

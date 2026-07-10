@@ -1,0 +1,39 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# środowiska wirtualne
+.venv/
+venv/
+env/
+
+# === Aplikacja SPOSÓB GIĘCIA — dane runtime (regenerowalne) ===
+# wgrane wykazy i wygenerowane wyniki nie należą do repo
+aplikacja/uploads/
+aplikacja/wyniki/
+
+# wyniki przetwarzania wsadowego + logi
+wyniki_v3/
+*_log_*.txt
+
+# Uwaga: aplikacja/dane/elementy1.xlsx (~1,7 MB) celowo POZOSTAJE w repo —
+# to wymagany wsad aplikacji (baza elementów do dopasowania propozycji).
+
+# === Pliki tymczasowe Excela (blokady otwartych plików) ===
+~$*.xls*
+~$*.xlsm
+~$*.xlsx
+
+# === Foldery robocze / tymczasowe ===
+tmp/
+
+# === System / IDE ===
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
