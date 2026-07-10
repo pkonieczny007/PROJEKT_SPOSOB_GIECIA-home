@@ -1,0 +1,176 @@
+/* Styl aplikacji SPOSÓB GIĘCIA — spójny z Integra/VACA.
+   Ciemne tło, akcent teal, gęste tabele, zero border-radius, bez frameworków. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: #14181d;
+  color: #d7dde3;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.kontener {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.naglowek {
+  border-bottom: 1px solid #2a323a;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+
+.naglowek h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: #14b8a6;
+  letter-spacing: 0.5px;
+}
+
+.podtytul {
+  margin: 4px 0 0;
+  color: #9aa5b0;
+}
+
+.panel {
+  background: #1c2228;
+  border: 1px solid #2a323a;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #d7dde3;
+  border-bottom: 1px solid #2a323a;
+  padding-bottom: 6px;
+}
+
+.pole {
+  margin-bottom: 12px;
+}
+
+input[type="file"] {
+  color: #d7dde3;
+  background: #14181d;
+  border: 1px solid #2a323a;
+  padding: 6px;
+  width: 100%;
+}
+
+.przycisk {
+  display: inline-block;
+  background: #14b8a6;
+  color: #10151a;
+  border: none;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.przycisk:hover {
+  background: #0f9d8f;
+}
+
+.przycisk.duzy {
+  padding: 12px 28px;
+  font-size: 15px;
+}
+
+.pomoc {
+  color: #9aa5b0;
+  font-size: 12px;
+  margin: 10px 0 0;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabela th,
+.tabela td {
+  padding: 4px 6px;
+  border: 1px solid #2a323a;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tabela th {
+  background: #232a31;
+  font-weight: 600;
+  color: #d7dde3;
+}
+
+.tabela .sciezka {
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 12px;
+  color: #9aa5b0;
+  word-break: break-all;
+}
+
+.tabela.raport td:first-child {
+  width: 70%;
+}
+
+.tabela .liczba {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.wskaznik {
+  font-weight: 600;
+}
+
+.wskaznik.ok {
+  color: #14b8a6;
+}
+
+.wskaznik.brak {
+  color: #e05252;
+}
+
+.uwagi {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.uwagi li {
+  margin-bottom: 4px;
+}
+
+.akcje {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.link {
+  color: #14b8a6;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.komunikat-bledu {
+  color: #e05252;
+  font-weight: 600;
+  padding: 10px;
+  border: 1px solid #4a2a2a;
+  background: #241a1a;
+}

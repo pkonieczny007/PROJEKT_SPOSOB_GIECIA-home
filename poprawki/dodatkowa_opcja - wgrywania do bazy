@@ -1,0 +1,17 @@
+nowy moduł  - WGRYWANIA DO BAZY
+
+poniżej MODUŁ WGRAJ DO BAZY
+wrzucamy plik tak samo 
+odczytuje i buduje baze z pliku wsadowego
+
+Wyniki zapisywane sa w 
+baza_sposobu_giecia_wgranie_10072026 (data na koncu)
+
+ogolnie aplikacja bedzie przeszukiwac wszystkie pliki bazy z katalogu.
+ale bez folderow wewnatrz (tam beda backupy)
+pliki bazy beda sie rozpoczynac od:
+baza_sposobu_giecia_ np baza_sposobu_giecia_v2
+
+a backupy beda wrzucane do folderu backupy 
+i nazwa bedzie przez dopisanie backup_ na początku,
+wiec nie zostana na pewno odczytane

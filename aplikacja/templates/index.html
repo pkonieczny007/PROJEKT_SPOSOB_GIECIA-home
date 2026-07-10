@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPOSÓB GIĘCIA — analiza wykazu</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styl.css') }}">
+</head>
+<body>
+  <div class="kontener">
+    <header class="naglowek">
+      <h1>SPOSÓB GIĘCIA</h1>
+      <p class="podtytul">Analiza wykazu materiałowego — wykrywanie sposobu gięcia blach</p>
+    </header>
+
+    <section class="panel">
+      <h2>Prześlij wykaz</h2>
+      <form action="{{ url_for('analiza') }}" method="post" enctype="multipart/form-data">
+        <div class="pole">
+          <input type="file" name="plik" accept=".xlsx,.xlsm" required>
+        </div>
+        <div class="pole">
+          <button type="submit" class="przycisk">Analizuj</button>
+        </div>
+      </form>
+      <p class="pomoc">
+        Przyjmujemy pliki Excel: {{ dozwolone | join(', ') }}. Czytana jest wyłącznie
+        <strong>pierwsza karta</strong> arkusza. Wynik to KOPIA wykazu — oryginał
+        pozostaje nietknięty.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>Wgraj do bazy</h2>
+      <form action="{{ url_for('wgranie_do_bazy') }}" method="post" enctype="multipart/form-data">
+        <div class="pole">
+          <input type="file" name="plik" accept=".xlsx,.xlsm" required>
+        </div>
+        <div class="pole">
+          <button type="submit" class="przycisk">Wgraj do bazy</button>
+        </div>
+      </form>
+      <p class="pomoc">
+        Plik wsadowy to <strong>przerobiony wykaz</strong> (wiersze BLACHA z
+        wypełnioną kolumną „sposób gięcia"). Wynik zapisywany jest w katalogu
+        bazy jako <strong>baza_sposobu_giecia_wgranie_&lt;data&gt;.xlsx</strong>
+        i od razu uwzględniany w analizie. Plik wsadowy pozostaje nietknięty.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>Źródła danych</h2>
+      <table class="tabela">
+        <thead>
+          <tr>
+            <th>Zasób</th>
+            <th>Ścieżka</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Baza sposobu gięcia (katalog)</td>
+            <td class="sciezka">{{ katalog_bazy }}</td>
+            <td>
+              {% if pliki_bazy %}
+                <span class="wskaznik ok">● {{ pliki_bazy | length }} plik(ów)</span>
+              {% else %}
+                <span class="wskaznik brak">● brak plików</span>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td>Baza elementów (elementy1.xlsx)</td>
+            <td class="sciezka">{{ sciezka_elementy }}</td>
+            <td>
+              {% if elementy_istnieje %}
+                <span class="wskaznik ok">● istnieje</span>
+              {% else %}
+                <span class="wskaznik brak">● brak</span>
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      {% if pliki_bazy %}
+      <p class="pomoc">
+        Czytane są pliki <strong>baza_sposobu_giecia*.xlsx/.xlsm</strong> z wierzchu
+        katalogu (podfoldery, np. <strong>backupy/</strong>, są pomijane); przy
+        zdublowanym kluczu wygrywa najnowszy plik:
+      </p>
+      <ul class="uwagi">
+        {% for nazwa in pliki_bazy %}
+          <li>{{ nazwa }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>

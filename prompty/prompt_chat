@@ -1,0 +1,61 @@
+Cel projektu (ANALIZA_PRAWE_LEWE)
+
+Aplikacja wyciąga sposób gięcia (prawe/lewe) dla pozycji z wykazu materiałowego na podstawie zbudowanej bazy.
+Wejście: wykaz materiałowy w formacie .xlsx / .xlsm.
+Wyjście: ten sam wykaz z dopisanymi propozycjami gięcia + oznaczeniem, które pozycje zostały sprawdzone.
+Dwie funkcje żyjące obok siebie: budowanie bazy (z list roboczych) i odpytywanie bazy (nowy wykaz → propozycje).
+
+2. Źródło danych do bazy
+
+Baza powstaje z list roboczych z folderów:
+
+\\QNAP-ENERGO\Projekty_INTEGRA\PLANOWANIE\POMYSŁY\UWAGI_DLA_TECHNOLOGÓW\PROJEKT_ANALIZA_PRAWE_LEWE\listy_robocze
+rok 2025 — komplet
+rok 2026 — na razie niepełny, dogrywany na bieżąco
+
+
+Możliwość dogrywania nowych pozycji do bazy w czasie pracy (baza rośnie, nie jest zamknięta).
+
+3. Architektura (wzorzec z VACA)
+
+Backend: skrypt Python + Flask — analogicznie do VACA_KOSZTY (\\QNAP-ENERGO\Technologia\Python\VACA - system wyceny i kosztów\VACA_projekt\VACA_KOSZTY).
+Frontend: prosty, w Pythonie/Flask — tylko tyle, żeby: wgrać wykaz → uruchomić analizę → pobrać wynik.
+Logika propozycji: wzorowana na wykaz_elementow_z_INTEGRA_3.0.0_PROPOZYCJA_p1(niep12)_wykaz_elementy1.py (\\QNAP-ENERGO\Technologia\BAZA\POBIERANIE Z BAZY\PROJEKT-SPRAWDZANIE-W-BAZIE\...).
+Styl UI: spójny z Integrą / VACA (ciemne tło, akcent teal, 13px, gęste tabele, zero zaokrągleń) — do potwierdzenia, czy trzymamy ten sam standard.
+
+4. Tryb: TWORZENIE BAZY
+
+Wgrywamy wykaz (lista robocza).
+Python przerabia go i zapisuje do pliku Excel w bazie, przygotowanego pod wyszukiwanie.
+Do rozstrzygnięcia:
+
+jeden zbiorczy plik bazy czy jeden na projekt/rok?
+klucz identyfikacji pozycji (numer rysunku? nazwa? geometria?) — to decyduje o całym dopasowaniu.
+co przy duplikatach / rozbieżnych wpisach dla tej samej pozycji.
+
+
+
+5. Tryb: ODPYTYWANIE BAZY (główny przepływ)
+
+Wgrywamy nowy wykaz w .xlsx / .xlsm.
+Uwaga: czytana jest tylko pierwsza karta arkusza.
+Aplikacja dla każdej pozycji:
+
+dopasowuje ją do bazy,
+sprawdza rysunek i podaje propozycję gięcia,
+oznacza pozycję jako sprawdzoną.
+
+
+Wynik do pobrania (wykaz uzupełniony o kolumnę gięcia + status).
+Do doprecyzowania: na jakiej podstawie „sprawdza rysunek" — porównanie z rysunkiem z bazy, czy analiza geometrii DXF/DWG?
+
+6. Moduł: brak pozycji w bazie
+
+Jeśli pozycji nie ma w bazie, uruchamia się moduł do:
+
+skopiowania dokumentacji danej pozycji,
+szybkiego przeglądu rysunku od razu,
+wpisania sposobu gięcia ręcznie do wykazu (i jednocześnie dogrania do bazy).
+
+
+To domyka pętlę: każda ręcznie sprawdzona pozycja zasila bazę na przyszłość.

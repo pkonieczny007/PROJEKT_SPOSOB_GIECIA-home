@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPOSÓB GIĘCIA — wynik analizy</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styl.css') }}">
+</head>
+<body>
+  <div class="kontener">
+    <header class="naglowek">
+      <h1>Wynik analizy</h1>
+      <p class="podtytul">Plik: <strong>{{ raport.plik }}</strong></p>
+    </header>
+
+    <section class="panel">
+      <h2>Raport</h2>
+      <table class="tabela raport">
+        <tbody>
+          <tr><td>Wierszy w wykazie</td><td class="liczba">{{ raport.wierszy }}</td></tr>
+          <tr><td>Złożenia</td><td class="liczba">{{ raport.zlozenia }}</td></tr>
+          <tr><td>Blachy</td><td class="liczba">{{ raport.blachy }}</td></tr>
+          <tr><td>Dopasowane propozycje</td><td class="liczba">{{ raport.propozycje_dopasowane }}</td></tr>
+          <tr><td>Technologia z gięciem (G/GS/GSO)</td><td class="liczba">{{ raport.technologia_giecie }}</td></tr>
+          <tr><td>Sprawdzone z bazy</td><td class="liczba">{{ raport.z_bazy_sprawdzone }}</td></tr>
+          <tr><td>Sprawdzone z propozycji P/L (rysunek wielopozycyjny)</td><td class="liczba">{{ raport.z_propozycji_pl }}</td></tr>
+          <tr><td>Do sprawdzenia (rysunek)</td><td class="liczba">{{ raport.do_sprawdzenia }}</td></tr>
+          <tr><td>Bez propozycji</td><td class="liczba">{{ raport.brak_propozycji }}</td></tr>
+        </tbody>
+      </table>
+      <p class="pomoc">Czas przetwarzania: {{ '%.2f' | format(raport.czas_s) }} s</p>
+    </section>
+
+    {% if raport.uwagi %}
+    <section class="panel">
+      <h2>Uwagi</h2>
+      <ul class="uwagi">
+        {% for uwaga in raport.uwagi %}
+          <li>{{ uwaga }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="panel akcje">
+      <a class="przycisk duzy" href="{{ url_for('pobierz', nazwa=nazwa_pobrania) }}">Pobierz wynik</a>
+      <a class="link" href="{{ url_for('strona_glowna') }}">Nowa analiza</a>
+    </section>
+  </div>
+</body>
+</html>

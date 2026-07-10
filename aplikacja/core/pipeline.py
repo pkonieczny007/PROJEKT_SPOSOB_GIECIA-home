@@ -1,0 +1,200 @@
+# -*- coding: utf-8 -*-
+"""Orkiestracja pełnej analizy wykazu — kroki 1-6 z "opisu tworzenia wartości".
+
+Wynik jest zawsze KOPIĄ wykazu wejściowego (oryginał nietknięty).
+Moduł można uruchomić także poza web UI:
+
+    python -m core.pipeline "wykaz.xlsx" ["wynik.xlsx"]
+"""
+import shutil
+import time
+from pathlib import Path
+
+import openpyxl
+
+from . import baza as m_baza
+from . import propozycje as m_propozycje
+from .prawe_lewe import wypelnij_prawe_lewe
+from .wykaz import puste, zapewnij_kolumne, znajdz_kolumne_prefix, znajdz_naglowek
+from .zakupy import uzupelnij_zakupy
+from .zlozenia_kontekst import wypelnij_kontekst_zlozen
+
+KATALOG_APLIKACJI = Path(__file__).resolve().parents[1]
+KATALOG_PROJEKTU = KATALOG_APLIKACJI.parent
+DOMYSLNE_ELEMENTY = KATALOG_APLIKACJI / "dane" / "elementy1.xlsx"
+# Baza to KATALOG: czytane są wszystkie pliki baza_sposobu_giecia*.xlsx/xlsm
+# z jego wierzchu (podfoldery = backupy, pomijane). Można też wskazać
+# pojedynczy plik — wczytaj_baze przyjmuje jedno i drugie.
+DOMYSLNA_BAZA = KATALOG_APLIKACJI / "baza"
+
+
+def _utrwal_wartosci_formul(sciezka, ws):
+    """Zamienia formuły na pierwszej karcie na ich obliczone wartości.
+
+    W wykazach zdarzają się formuły (np. Zeinr wpisany jako "=M2" z wiersza
+    wyżej) — openpyxl zwraca wtedy tekst formuły, nie wartość, co psuło
+    tworzenie Nazwy i propozycji. Wartości pobierane są z cache Excela
+    (data_only=True); formuła bez zapamiętanej wartości zostaje bez zmian.
+    Zwraca (ile_zamienionych, ile_bez_wartosci)."""
+    wb_dane = openpyxl.load_workbook(sciezka, data_only=True)
+    ws_dane = wb_dane.worksheets[0]
+    ile = bez_wartosci = 0
+    for wiersz in ws.iter_rows():
+        for komorka in wiersz:
+            v = komorka.value
+            czy_formula = (isinstance(v, str) and v.startswith("=")) or \
+                type(v).__name__ == "ArrayFormula"
+            if not czy_formula:
+                continue
+            wartosc = ws_dane.cell(komorka.row, komorka.column).value
+            if wartosc is not None:
+                komorka.value = wartosc
+                ile += 1
+            else:
+                bez_wartosci += 1
+    wb_dane.close()
+    return ile, bez_wartosci
+
+
+def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
+                    sciezka_elementy=None, sciezka_bazy=None):
+    """Pełna analiza: ZAKUPY -> propozycje -> kontekst złożeń -> prawe/lewe
+    -> baza sposobu gięcia. Zwraca raport (dict) dla UI."""
+    start = time.time()
+    wejscie = Path(sciezka_wejsciowa)
+    wynik = Path(sciezka_wynikowa)
+    sciezka_elementy = Path(sciezka_elementy or DOMYSLNE_ELEMENTY)
+    sciezka_bazy = Path(sciezka_bazy or DOMYSLNA_BAZA)
+    uwagi = []
+
+    wynik.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(wejscie, wynik)
+    wb = openpyxl.load_workbook(wynik, keep_vba=(wynik.suffix.lower() == ".xlsm"))
+    ws = wb.worksheets[0]
+
+    ile_formul, formuly_bez_wartosci = _utrwal_wartosci_formul(wynik, ws)
+    if ile_formul:
+        uwagi.append(f"Zamieniono {ile_formul} formuł na obliczone wartości "
+                     "(pierwsza karta).")
+    if formuly_bez_wartosci:
+        uwagi.append(f"UWAGA: {formuly_bez_wartosci} formuł bez zapamiętanej "
+                     "wartości (plik nieprzeliczony w Excelu?) — pozostawiono "
+                     "formuły, ich wiersze mogą być pominięte w analizie.")
+
+    wiersz_nag, kolumny = znajdz_naglowek(ws, ["zeinr"])
+    if wiersz_nag is None:
+        raise ValueError("Nie znaleziono nagłówka z kolumną 'Zeinr' w pierwszych "
+                         "30 wierszach pierwszej karty wykazu.")
+
+    kol_zeinr = kolumny["zeinr"]
+    kol_posn = kolumny.get("posn")
+    kol_material = kolumny.get("material")
+    kol_bezeichnung = znajdz_kolumne_prefix(ws, wiersz_nag, "bezeichnung")
+    if kol_posn is None:
+        uwagi.append("Brak kolumny Posn — Nazwa pozycji powstanie bez numeru pozycji.")
+    if kol_material is None:
+        uwagi.append("Brak kolumny Material — Material_Zlozenia pozostanie puste.")
+
+    # KROK 1: ZAKUPY (ZŁOŻENIE + BLACHA — reguły z testów)
+    st_zakupy = uzupelnij_zakupy(ws, wiersz_nag, kolumny)
+    kol_zakupy = st_zakupy["kolumna_zakupy"]
+    uwagi.extend(st_zakupy.get("uwagi", []))
+
+    # kolumny wynikowe (układ zgodny z plikiem przykładowym z testów);
+    # "Nazwa" szukana z dokładną wielkością liter, żeby nie trafić w roboczą
+    # kolumnę "NAZWA" z formułami
+    kol_nazwa = zapewnij_kolumne(ws, wiersz_nag, "Nazwa", exact_case=True)
+    kol_propozycja = zapewnij_kolumne(ws, wiersz_nag, "propozycja")
+    kol_technologia = zapewnij_kolumne(ws, wiersz_nag, "propozycja_technologii")
+    kol_mz = zapewnij_kolumne(ws, wiersz_nag, "Material_Zlozenia")
+    kol_sposob = zapewnij_kolumne(ws, wiersz_nag, "sposób gięcia", aliasy=["sposob giecia"])
+    kol_giecie = zapewnij_kolumne(ws, wiersz_nag, "Gięcie", aliasy=["giecie"])
+    kol_status = zapewnij_kolumne(ws, wiersz_nag, "sprawdzenie")
+    kol_pl = zapewnij_kolumne(ws, wiersz_nag, "PL_z_propozycji")
+    kol_kierunek = zapewnij_kolumne(ws, wiersz_nag, "kierunek_wg_zlozenia")
+    kol_uwagi = zapewnij_kolumne(ws, wiersz_nag, "uwagi_giecia")
+    # Bezeichnung_Zlozenia zawsze jako OSTATNIA kolumna (przed rozbiciem od BX)
+    # — długi tekst nie zasłania kolumn wynikowych
+    kol_bz = zapewnij_kolumne(ws, wiersz_nag, "Bezeichnung_Zlozenia")
+
+    # KROK 2: propozycje z elementy1.xlsx + rozbicie od BX + technologia
+    elementy_df = None
+    if sciezka_elementy.exists():
+        elementy_df = m_propozycje.wczytaj_elementy(sciezka_elementy)
+    else:
+        uwagi.append(f"Brak pliku elementów ({sciezka_elementy}) — "
+                     "propozycje nie zostały dopasowane.")
+    st_propozycje = m_propozycje.dopasuj_propozycje(
+        ws, wiersz_nag, kol_zakupy, kol_zeinr, kol_posn,
+        kol_nazwa, kol_propozycja, elementy_df)
+    m_propozycje.rozbij_propozycje(ws, wiersz_nag, kol_propozycja)
+    st_technologia = m_propozycje.technologia_z_propozycji(
+        ws, wiersz_nag, kol_propozycja, kol_technologia)
+
+    # KROK 3: Material_Zlozenia / Bezeichnung_Zlozenia
+    wypelnij_kontekst_zlozen(ws, wiersz_nag, kol_zakupy, kol_material,
+                             kol_bezeichnung, kol_mz, kol_bz)
+
+    # KROK 4: prawe/lewe (w tym rysunki wielopozycyjne — pozycja określa stronę)
+    st_pl = wypelnij_prawe_lewe(ws, wiersz_nag, kol_zakupy, kol_zeinr, kol_posn,
+                                kol_propozycja, kol_mz, kol_pl, kol_kierunek)
+
+    # KROK 5-6: baza sposobu gięcia + statusy (w tym przypadek PL)
+    baza = {}
+    if sciezka_bazy.is_dir():
+        pliki_bazy = m_baza.znajdz_pliki_bazy(sciezka_bazy)
+    else:
+        pliki_bazy = [sciezka_bazy] if sciezka_bazy.exists() else []
+    if pliki_bazy:
+        baza = m_baza.wczytaj_bazy(pliki_bazy)
+        uwagi.append(f"Baza sposobu gięcia: {len(baza)} kluczy z plików: "
+                     + ", ".join(p.name for p in pliki_bazy) + ".")
+    else:
+        uwagi.append(f"Brak plików bazy ({sciezka_bazy}) — "
+                     "sposób gięcia nie został uzupełniony.")
+    st_bazy = m_baza.zastosuj_baze(
+        ws, wiersz_nag, baza, kol_zakupy, kol_nazwa, kol_mz,
+        kol_propozycja, kol_technologia, kol_pl,
+        kol_sposob, kol_giecie, kol_status, kol_uwagi,
+        pl_wielopozycyjne=st_pl["wielopozycyjne"])
+
+    wb.save(wynik)
+
+    # liczymy tylko wiersze z danymi (na końcu wykazów bywają tysiące
+    # pustych, sformatowanych wierszy)
+    wiersze_z_danymi = sum(
+        1 for r in range(wiersz_nag + 1, ws.max_row + 1)
+        if not puste(ws.cell(r, kol_zeinr).value)
+        or (kol_material and not puste(ws.cell(r, kol_material).value))
+        or (kolumny.get("stufe") and not puste(ws.cell(r, kolumny["stufe"]).value)))
+
+    return {
+        "plik": wejscie.name,
+        "wierszy": wiersze_z_danymi,
+        "zlozenia": st_zakupy["zlozenia_razem"],
+        "blachy": st_zakupy["blachy_razem"],
+        "propozycje_dopasowane": st_propozycje["dopasowane"],
+        "technologia_giecie": st_technologia["giecie"],
+        "z_bazy_sprawdzone": st_bazy["z_bazy"],
+        "z_propozycji_pl": st_bazy["z_propozycji_pl"],
+        "do_sprawdzenia": st_bazy["do_sprawdzenia"],
+        "brak_propozycji": st_bazy["brak_propozycji"],
+        "pl_z_propozycji": st_pl["pl_z_propozycji"],
+        "uwagi": uwagi,
+        "czas_s": round(time.time() - start, 1),
+    }
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if len(sys.argv) < 2:
+        print("Użycie: python -m core.pipeline <wykaz.xlsx|xlsm> [wynik.xlsx]")
+        sys.exit(1)
+    we = Path(sys.argv[1])
+    wy = Path(sys.argv[2]) if len(sys.argv) > 2 else \
+        we.with_name(we.stem + "_SPOSOB_GIECIA" + we.suffix)
+    raport = przetworz_wykaz(we, wy)
+    print(json.dumps(raport, ensure_ascii=False, indent=2))
+    print(f"Zapisano: {wy}")

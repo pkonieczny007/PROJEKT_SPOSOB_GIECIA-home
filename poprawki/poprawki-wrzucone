@@ -1,0 +1,16 @@
+1. Bezeichnung_Zlozenia - musi być w ostatniej kolumnie (ale przed rozbitymi)
+Długi tekst jest nieczytelny
+
+2. Zauważyłem nowy przypadek.
+Mamy rysunki Zeinr gdzie jest kilka pozycji.
+
+i np. p3 jest jak pokazano
+p4 jest lustro.
+
+Możemy do tego dojść z bazy.
+Lub przeglądając rysunek.
+
+w tym przypadku propozycja z bazy jest prawidłowa. bo pozycja określa czy jest prawy czy lewy.
+Gdy mamy L to zgadza się. 
+
+Spróbuj rozwiązac ten problem

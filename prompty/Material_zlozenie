@@ -1,0 +1,8 @@
+
+3. Utwórz kolumne Material_Zlozenia
+i tam 
+na podstawie ZLOŻENIE - przenosimy nr z kolumny Material.
+Następnie tworzymy z góry na dół. wypełniamy puste komorki Material_Zlozenia wartościami wyszego złożenia
+np. wiersz 9 = ZAKUPY = ZŁOŻENIE mamy Material_Zlozenia   SL10217906 wypełniamy wszystkie pozycje niżej aż dojedziemy do 16 wiersza gdzie mamy 51675249
+
+

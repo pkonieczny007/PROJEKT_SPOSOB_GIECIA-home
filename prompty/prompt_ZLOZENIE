@@ -1,0 +1,22 @@
+utworz prosty skrypt python ktory wskazany w terminalu plik excel z listy 
+te pliki excel z folderu w ktorym odpalam skrypt.
+
+
+Przetwarzamy pierwszą zakładkę excel.
+
+
+Sprawdzamy kolumne 
+Zeinr
+
+jeżeli jest pogrubiona to 
+w kolumnie ZAKUPY wpisujemy "ZŁOŻENIE"
+
+drugi skrypt tak samo wybiera plik.
+Ale ZŁOŻENIE wpisuje na podstawie kolumny Stufe
+Zeinr i ZEF ZEV
+
+gdy jest jakas wartosc w ZEF albo ZEV wtedy jest złożeniem
+czasami nie ma wartości.
+Pierwszy od góry nr zeinr to jest złożeniem
+
+po utworzeniu skryptu napisz mi jeszcze plik z opisanymi regułamia wykrywania złożeń

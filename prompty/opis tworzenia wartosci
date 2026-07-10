@@ -1,0 +1,104 @@
+Kolejność
+
+1. Kolumna ZAKUPY
+- Najpierw wykrywamy ZAKUPY = ZŁOŻENIE (szukaj też zlozenie, zlozenia, ZŁOŻENIA i wielkosc liter nie ma znaczenia)
+gdy nie ma tworzymy (wg stufe i/lub pogrubienia)
+- wykrywamy ZAKUPY=BLACHA (szukaj też BLACHY, blachy, blacha)
+gdy nie ma tworzymy 
+
+2. Wyszukiwanie blach giętych
+
+szukamy z bazy propozycje analogicznie jak w 
+"C:\Python_CLaude\PROJEKT_SPOSOB_GIECIA-home\tmp\PROJEKT-SPRAWDZANIE-W-BAZIE\wykaz_elementow_z_INTEGRA_3.0.0_PROPOZYCJA_p1(niep12)_wykaz_elementy1.py"
+
+następnie propozycje rozbijamy funkcją taką jak w  excel na dane/
+tekst na kolumny po znaku podłogi "_" i dane do kolumny BX (ale sprawdzamy czy nic tam nie ma wczesniej, jezeli jest to w prawo najblizsze puste)
+
+potem za kolumną  propozycje tworzymy propozycje technologii i tam kopiujemy z 6 kolumny rozbitej.
+
+czyli jak mamy do BX rozbite: 
+
+10_S355_51730649_p5_2st_GS_M_80_
+
+to przenosimy GS
+
+INTERESUJE NAS propozycja giecia, ktora ma G,
+G
+GS
+GSO
+
+
+3. Utwórz kolumne Material_Zlozenia
+i tam 
+na podstawie ZLOŻENIE - przenosimy nr z kolumny Material.
+Następnie tworzymy z góry na dół. wypełniamy puste komorki Material_Zlozenia wartościami wyszego złożenia
+np. wiersz 9 = ZAKUPY = ZŁOŻENIE mamy Material_Zlozenia   SL10217906 wypełniamy wszystkie pozycje niżej aż dojedziemy do 16 wiersza gdzie mamy 51675249
+
+dodatkowo  
+to samo tworzymy na podstawie Bezeichnung............................. złożenia
+przenismy
+Bezeichnung_Zlozenia nastepnie wypełniamy niższe
+
+
+
+
+4. Szukanie prawych lewych.
+
+
+a) po propozycji 
+gdy w propozycji w nazwie wystąpi _P lub _L
+- na końcu:
+6_S355_SL10184522_p2_9st_GS_7473_P
+
+- w 8 części licząc podłogami "_"
+
+6_S355_SL10184522_p2_9st_GS_7473_P_1
+czasami mamy jeszcze indeksy lub dodatkowe info wiec moze byc P_1
+wtedy najlepiej szukać typowo _P_ lub _L_
+
+Propozycja nie wskazuje dokładnie kierunku bo dobiera najświeższą.
+Ale wystąpienie P lub L mówi że nalezy sprawdzić rysunek
+b) 
+
+Określanie Prawych lewych
+
+gdy mamy zakupy BLACHA i widzimy ze musi byc lustro sprawdzamy wykonanie na podstawie Material najbliższego, wyszego ZŁOŻENIE
+np. dla Zeinr
+SL10184522 mamy pozycje ktorej najblizsze zlozenie ma SL10184522 - tutaj dajemy jak pokazano
+SL10184522 mamy pozycje ktorej najblizsze zlozenie ma SL10188957 - tutaj dajemy lustro
+
+czyli 
+
+
+5. Wartosci z bazy. 
+sprawdzamy skróconą nazwe i Material zlozenia
+Zeinr poz np SL10184522_p2 i Material przenosimy do kolumny
+
+"C:\Python_CLaude\PROJEKT_SPOSOB_GIECIA-home\tworzenie_bazy\baza_sposobu_giecia.xlsx"
+
+uwaga sposob giecia nie zawsze wpisywalismy identycznie do bazy.
+
+czasami bylo to 
+LUSTRO
+czasami lustro, lustrzane odbicie, czasami LEWY, lewy
+wiec musimy to sprawdzic.
+
+
+
+
+6. przypadek Prawy+Lewy
+
+są przypadki PL - że mamy 
+SL10217919_p3 jak pokazano i lustro pod jedna pozycja wtedy mysle ze propozycje damy PL 
+w takim przypadku musimy ilosc podzielic na 2 i wykonujemy np. dla 4szt 2szt prawe i 2szt lewe
+
+
+
+
+
+
+
+
+
+
+
