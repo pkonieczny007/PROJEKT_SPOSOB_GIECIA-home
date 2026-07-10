@@ -6,9 +6,18 @@ Wskazówki dla Claude Code przy pracy **w tym katalogu**. Uzupełnia
 
 ## Najważniejsza zasada: `aplikacja/` = samodzielna paczka
 
-Ten katalog ma trafić na **Docker + serwer Ubuntu** (folder `aplikacja-giecie-docker`,
-tworzony skillem `przenies-python-na-ubuntu`) — i to **tylko on**, bez reszty
-repozytorium. Dlatego:
+Ten katalog to **wersja robocza (dev)**. Wersja Docker na serwer Ubuntu już
+istnieje: **`../aplikacja-giecie-docker/`** (kod 1:1). **Zmiany robimy TU**,
+testujemy (`python app.py`), a potem **przenosimy kod** do wersji Docker:
+```
+aplikacja/*                   -> ../aplikacja-giecie-docker/aplikacja/
+../tworzenie_bazy/buduj_baze.py -> ../aplikacja-giecie-docker/tworzenie_bazy/
+```
+(przenosisz sam KOD; `data/` w folderze docker zostaje). Potem na serwerze
+`docker compose up -d --build`. Docelowe wdrożenie: skill `/przenies-python-na-ubuntu`.
+
+Ten katalog ma trafić na Docker/Ubuntu jako paczka `aplikacja-giecie-docker` —
+i to **tylko on** (+ `tworzenie_bazy/buduj_baze.py`), bez reszty repo. Dlatego:
 
 > **Aplikacja w czasie działania NIE MOŻE zależeć od niczego spoza `aplikacja/`.**
 > Żadnych `../tworzenie_bazy`, `../przyklady`, `../listy_robocze`, absolutnych
@@ -27,12 +36,16 @@ repozytorium. Dlatego:
 `app.py` przekazuje do pipeline `sciezka_bazy=config.KATALOG_BAZY`, więc analiza
 webowa używa **`aplikacja/baza/`** (wewnątrz paczki) — to jest OK dla Dockera.
 
-> ⚠️ **Landmina:** `core/pipeline.py` ma `DOMYSLNA_BAZA = KATALOG_PROJEKTU / "tworzenie_bazy"`
-> (POZA `aplikacja/`). Używa jej **tylko CLI** (`python -m core.pipeline` bez
-> `sciezka_bazy`) i `../przetworz_wsad.py` — nie aplikacja webowa. W kontenerze
-> ten folder nie istnieje. Jeśli CLI ma działać w Dockerze, zmień domyślną na
-> `config.KATALOG_BAZY` (albo zawsze podawaj `sciezka_bazy`). Nie zależy od tego
-> serwer WWW, ale łatwo się na tym przejechać.
+> ⚠️ **Zależność od `../tworzenie_bazy/` (twarda!):** `core/wgrywanie.py`
+> **na poziomie modułu** robi `sys.path.insert(../tworzenie_bazy)` i
+> `from buduj_baze import ...`, a `buduj_baze.py` wraca do `aplikacja/core/*`.
+> Ponieważ `app.py` importuje `wgrywanie`, **brak `tworzenie_bazy/buduj_baze.py`
+> = app w ogóle nie wstaje (ImportError przy starcie)**. Dlatego wersja Docker
+> MUSI zawierać `tworzenie_bazy/buduj_baze.py` obok `aplikacja/` (odtworzony
+> układ repo — patrz `../aplikacja-giecie-docker/`). Dodatkowo `pipeline.py` ma
+> `DOMYSLNA_BAZA = KATALOG_PROJEKTU / "tworzenie_bazy"` — używane tylko przez CLI
+> (`python -m core.pipeline` bez `sciezka_bazy`); serwer WWW podaje
+> `sciezka_bazy=config.KATALOG_BAZY`, więc go nie dotyczy.
 
 ## Linki i pobieranie (ważne dla Ubuntu/reverse-proxy)
 

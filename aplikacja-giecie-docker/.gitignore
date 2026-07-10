@@ -1,0 +1,15 @@
+# Konfiguracja lokalna (z haseł/ustawień hosta).
+.env
+
+# Dane runtime — regenerowalne / rosnące w trakcie pracy.
+data/uploads/
+data/wyniki/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Zachowujemy w repo (seed do działania od razu):
+#   data/baza/*.xlsx, data/dane/elementy1.xlsx
+!data/uploads/.gitkeep
+!data/wyniki/.gitkeep

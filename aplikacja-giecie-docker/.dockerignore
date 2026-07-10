@@ -1,0 +1,12 @@
+# Dane (bind-mount z ./data) — nie pakujemy do obrazu.
+data/
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+
+# Konfiguracja lokalna i dokumentacja — niepotrzebne w obrazie.
+.env
+*.md
+.git/
+.gitignore

@@ -16,6 +16,29 @@ Dwa tryby żyjące obok siebie:
 
 Cała komunikacja, kod i komentarze **po polsku**.
 
+## Dwie wersje aplikacji (WAŻNE — workflow zmian)
+
+Aplikacja żyje w **dwóch** miejscach:
+- **`aplikacja/`** — wersja robocza (Windows, dev). **TU robimy wszystkie
+  zmiany i testujemy** (`python app.py`).
+- **`aplikacja-giecie-docker/`** — wersja Docker na serwer Ubuntu (kod 1:1).
+
+**Zasada:** zmieniasz i testujesz w `aplikacja/`, a potem **przenosisz kod** do
+`aplikacja-giecie-docker/` i przebudowujesz kontener:
+```
+aplikacja/*                     -> aplikacja-giecie-docker/aplikacja/
+tworzenie_bazy/buduj_baze.py    -> aplikacja-giecie-docker/tworzenie_bazy/
+```
+(przenosisz sam KOD — `aplikacja-giecie-docker/data/` z bazą/wynikami zostaje).
+Docelowe wdrożenie na Ubuntu robimy skillem **`/przenies-python-na-ubuntu`**.
+Szczegóły wersji Docker: `aplikacja-giecie-docker/README.md`, wskazówki dla
+edycji aplikacji: `aplikacja/CLAUDE.md`.
+
+> Uwaga: `aplikacja/` NIE jest w pełni samodzielna — `core/wgrywanie.py`
+> importuje `tworzenie_bazy/buduj_baze.py`, a ten wraca do `aplikacja/core/*`.
+> Dlatego wersja Docker odtwarza układ repo (`/app/aplikacja` + `/app/tworzenie_bazy`
+> obok siebie) i kod działa bez zmian.
+
 ## Struktura
 
 ```
@@ -37,6 +60,10 @@ tworzenie_bazy/          # Etap 3 — budowa bazy
   baza_sposobu_giecia*.xlsx   # pliki bazy (klucz: Nazwa + Material_Zlozenia)
   buduj_baze.py               # CLI scalające przerobione wykazy w bazę
   buduj_baze_zbiorczo.py
+aplikacja-giecie-docker/ # wersja Docker (kod 1:1 z aplikacja/) — na serwer Ubuntu
+  aplikacja/ tworzenie_bazy/   # kod (układ jak repo, żeby importy działały)
+  data/                        # baza/dane/uploads/wyniki (bind mount, seed)
+  Dockerfile docker-compose.yml install_ubuntu.sh README.md .env.example
 listy_robocze/           # ~110 list roboczych (2025 komplet, 2026 dogrywane) — dane do bazy
 przyklady/               # pliki testowe (Przykald-45677205 = ręczny wzorzec wyników)
 przetworz_wsad.py        # wsadowe przetwarzanie rocznika (python przetworz_wsad.py 2026)

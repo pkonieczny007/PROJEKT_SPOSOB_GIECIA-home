@@ -1,0 +1,34 @@
+# Aplikacja SPOSÓB GIĘCIA — Docker Compose.
+# Dane trzymane w ./data (bind mount) — przeżywają restart i przebudowę
+# kontenera; można je podejrzeć/podmienić wprost na dysku serwera.
+
+name: aplikacja-giecie
+
+services:
+  giecie:
+    build: .
+    image: aplikacja-giecie:latest
+    container_name: aplikacja-giecie
+    restart: unless-stopped
+    ports:
+      # host:kontener — port na hoście z .env (domyślnie 5210).
+      - "${PORT:-5210}:5210"
+    environment:
+      - DEBUG=${DEBUG:-false}
+      - HOST=0.0.0.0
+      - PORT=5210
+    volumes:
+      # Baza sposobu gięcia (rośnie przez WGRAJ DO BAZY) + backupy.
+      - ./data/baza:/app/aplikacja/baza
+      # Baza elementów (elementy1.xlsx) — można podmienić bez przebudowy.
+      - ./data/dane:/app/aplikacja/dane
+      # Wgrane wykazy i wyniki analizy.
+      - ./data/uploads:/app/aplikacja/uploads
+      - ./data/wyniki:/app/aplikacja/wyniki
+    healthcheck:
+      # W obrazie slim nie ma curl — sprawdzamy przez Pythona.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5210/')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

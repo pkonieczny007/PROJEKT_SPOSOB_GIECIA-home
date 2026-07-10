@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPOSÓB GIĘCIA — błąd</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styl.css') }}">
+</head>
+<body>
+  <div class="kontener">
+    <header class="naglowek">
+      <h1>Wystąpił błąd</h1>
+    </header>
+
+    <section class="panel">
+      <p class="komunikat-bledu">{{ komunikat }}</p>
+      <p><a class="link" href="{{ url_for('strona_glowna') }}">Powrót do analizy</a></p>
+    </section>
+  </div>
+</body>
+</html>
