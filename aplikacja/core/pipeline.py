@@ -115,9 +115,24 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
     kol_pl = zapewnij_kolumne(ws, wiersz_nag, "PL_z_propozycji")
     kol_kierunek = zapewnij_kolumne(ws, wiersz_nag, "kierunek_wg_zlozenia")
     kol_uwagi = zapewnij_kolumne(ws, wiersz_nag, "uwagi_giecia")
+    # opis "sposób gięcia" wprost z bazy (stare ilości, referencja) — tworzona
+    # tuż przed Bezeichnung_Zlozenia
+    kol_z_bazy = zapewnij_kolumne(ws, wiersz_nag, "sposób gięcia_z_bazy",
+                                  aliasy=["sposob giecia_z_bazy"])
     # Bezeichnung_Zlozenia zawsze jako OSTATNIA kolumna (przed rozbiciem od BX)
     # — długi tekst nie zasłania kolumn wynikowych
     kol_bz = zapewnij_kolumne(ws, wiersz_nag, "Bezeichnung_Zlozenia")
+
+    # kolumny ilości do przeliczenia sposobu gięcia (ILOŚĆ DO WYKONANIA ma
+    # pierwszeństwo nad Anz., gdy istnieje)
+    kol_anz = kolumny.get("anz.") or kolumny.get("anz")
+    kol_ilosc = None
+    for nazwa_kol, idx in kolumny.items():
+        znorm = (nazwa_kol.replace("ł", "l").replace("ś", "s")
+                 .replace("ć", "c").replace("ż", "z").replace("ó", "o"))
+        if "ilosc do wykonania" in znorm:
+            kol_ilosc = idx
+            break
 
     # KROK 2: propozycje z elementy1.xlsx + rozbicie od BX + technologia
     elementy_df = None
@@ -157,7 +172,8 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
     st_bazy = m_baza.zastosuj_baze(
         ws, wiersz_nag, baza, kol_zakupy, kol_nazwa, kol_mz,
         kol_propozycja, kol_technologia, kol_pl,
-        kol_sposob, kol_kod_giecia, kol_status, kol_uwagi,
+        kol_sposob, kol_z_bazy, kol_kod_giecia, kol_status, kol_uwagi,
+        kol_anz=kol_anz, kol_ilosc=kol_ilosc,
         pl_wielopozycyjne=st_pl["wielopozycyjne"])
 
     wb.save(wynik)

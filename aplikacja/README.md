@@ -83,13 +83,21 @@ dodawany jest przyrostek `_2`, `_3`, ...). Kopia zawiera dodatkowe kolumny:
 - propozycja
 - propozycja_technologii
 - Material_Zlozenia
-- sposób gięcia
-- Gięcie (kod P/L/PL)
+- sposób gięcia — PRZELICZONY z kodu P/L/PL i BIEŻĄCEJ ilości wykazu
+  (ILOŚĆ DO WYKONANIA, a gdy jej brak — Anz.):
+  `P → <ilość> x jak pokazano`, `L → <ilość> x lustrzane odbicie`,
+  `PL → <ilość/2> x jak pokazano, <ilość/2> x lustrzane odbicie`
+- DODATKOWA KOLUMNA — kod kierunku P/L/PL
 - sprawdzenie (status)
 - PL_z_propozycji
 - kierunek_wg_zlozenia
 - uwagi_giecia
+- sposób gięcia_z_bazy — opis WPROST z bazy (stare ilości, referencja);
+  tworzona tuż przed Bezeichnung_Zlozenia
 - Bezeichnung_Zlozenia (celowo ostatnia — długi tekst nie zasłania wyników)
+
+Uwaga: kolumna „Gięcie" NIE jest już wypełniana — kod trafia do „DODATKOWA
+KOLUMNA", a „sposób gięcia" jest przeliczany (nie kopiowany z bazy).
 - rozbicie propozycji (kolumny od BX)
 
 Statusy w kolumnie `sprawdzenie`:

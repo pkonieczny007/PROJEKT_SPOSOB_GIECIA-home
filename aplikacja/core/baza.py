@@ -46,6 +46,54 @@ def normalizuj_kierunek(wartosc):
     return ""
 
 
+def _liczba(wartosc):
+    """Ilość jako liczba (float) albo None. Przyjmuje 4 / 4.0 / '4' / '4,0'."""
+    t = tekst(wartosc).replace(",", ".")
+    if not t:
+        return None
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def _liczba_txt(x):
+    """4.0 -> '4', 1.5 -> '1.5' (bez zbędnych zer)."""
+    return str(int(x)) if x == int(x) else f"{x:g}"
+
+
+def opis_giecia(kod, ilosc):
+    """Buduje tekst 'sposób gięcia' z kodu P/L/PL i BIEŻĄCEJ ilości (float/None):
+      P  -> '<ilosc> x jak pokazano'
+      L  -> '<ilosc> x lustrzane odbicie'
+      PL -> '<ilosc/2> x jak pokazano, <ilosc/2> x lustrzane odbicie'
+    Gdy ilość nieznana — wersja bez liczby."""
+    jak = "jak pokazano"
+    lustro = "lustrzane odbicie"
+    if kod == "P":
+        return f"{_liczba_txt(ilosc)} x {jak}" if ilosc is not None else jak
+    if kod == "L":
+        return f"{_liczba_txt(ilosc)} x {lustro}" if ilosc is not None else lustro
+    if kod == "PL":
+        if ilosc is not None:
+            polowa = _liczba_txt(ilosc / 2)
+            return f"{polowa} x {jak}, {polowa} x {lustro}"
+        return f"{jak}, {lustro}"
+    return ""
+
+
+def _ilosc_wiersza(ws, r, kol_anz, kol_ilosc):
+    """Ilość dla wiersza: ILOŚĆ DO WYKONANIA (jeśli kolumna jest i ma wartość),
+    w innym razie Anz."""
+    if kol_ilosc:
+        v = _liczba(ws.cell(r, kol_ilosc).value)
+        if v is not None:
+            return v
+    if kol_anz:
+        return _liczba(ws.cell(r, kol_anz).value)
+    return None
+
+
 def znajdz_pliki_bazy(katalog):
     """Pliki bazy z wierzchu katalogu (BEZ podfolderów — tam są backupy):
     nazwa zaczyna się od PREFIKS_BAZY, rozszerzenie .xlsx/.xlsm.
@@ -112,9 +160,15 @@ def wczytaj_baze(sciezka):
 
 def zastosuj_baze(ws, wiersz_naglowka, baza, kol_zakupy, kol_nazwa, kol_mz,
                   kol_propozycja, kol_technologia, kol_pl,
-                  kol_opis, kol_kod, kol_status, kol_uwagi,
-                  pl_wielopozycyjne=None):
+                  kol_sposob, kol_z_bazy, kol_kod, kol_status, kol_uwagi,
+                  kol_anz=None, kol_ilosc=None, pl_wielopozycyjne=None):
     """Dla wierszy BLACHA nadaje sposób gięcia i status.
+
+    Kolumny wynikowe:
+    - kol_z_bazy  : opis "sposób gięcia" WPROST z bazy (stare ilości, referencja)
+    - kol_sposob  : "sposób gięcia" PRZELICZONY z kodu P/L/PL + bieżąca ilość
+                    (ILOŚĆ DO WYKONANIA jeśli jest, inaczej Anz.)
+    - kol_kod     : kod P/L/PL (DODATKOWA KOLUMNA)
 
     Priorytet źródeł kierunku:
     1. baza (klucz Nazwa + Material_Zlozenia)      -> SPRAWDZONE (baza)
@@ -135,12 +189,13 @@ def zastosuj_baze(ws, wiersz_naglowka, baza, kol_zakupy, kol_nazwa, kol_mz,
         if trafienie:
             opis, kod = trafienie
             if opis:
-                ws.cell(r, kol_opis).value = opis
+                ws.cell(r, kol_z_bazy).value = opis      # opis z bazy (referencja)
             if kod:
                 ws.cell(r, kol_kod).value = kod
-            if kod == "PL":
-                ws.cell(r, kol_uwagi).value = "PL: ilość podzielić na 2 (prawe + lewe)"
-            elif kod and kod_propozycji and kod != kod_propozycji:
+                sposob = opis_giecia(kod, _ilosc_wiersza(ws, r, kol_anz, kol_ilosc))
+                if sposob:
+                    ws.cell(r, kol_sposob).value = sposob  # przeliczony na bieżącą ilość
+            if kod and kod_propozycji and kod != kod_propozycji:
                 ws.cell(r, kol_uwagi).value = (f"KONFLIKT: baza={kod}, "
                                                f"propozycja={kod_propozycji} — sprawdzić rysunek")
             ws.cell(r, kol_status).value = "SPRAWDZONE (baza)"
@@ -151,6 +206,9 @@ def zastosuj_baze(ws, wiersz_naglowka, baza, kol_zakupy, kol_nazwa, kol_mz,
             # rysunek wielopozycyjny — pozycja (pX) określa stronę,
             # więc P/L z propozycji wyznacza kierunek bez oglądania rysunku
             ws.cell(r, kol_kod).value = kod_propozycji
+            sposob = opis_giecia(kod_propozycji, _ilosc_wiersza(ws, r, kol_anz, kol_ilosc))
+            if sposob:
+                ws.cell(r, kol_sposob).value = sposob
             ws.cell(r, kol_status).value = "SPRAWDZONE (propozycja P/L)"
             ws.cell(r, kol_uwagi).value = ("kierunek z pozycji propozycji "
                                            "(rysunek wielopozycyjny)")
