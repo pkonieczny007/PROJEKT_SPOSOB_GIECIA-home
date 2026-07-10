@@ -108,7 +108,9 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
     kol_technologia = zapewnij_kolumne(ws, wiersz_nag, "propozycja_technologii")
     kol_mz = zapewnij_kolumne(ws, wiersz_nag, "Material_Zlozenia")
     kol_sposob = zapewnij_kolumne(ws, wiersz_nag, "sposób gięcia", aliasy=["sposob giecia"])
-    kol_giecie = zapewnij_kolumne(ws, wiersz_nag, "Gięcie", aliasy=["giecie"])
+    # kod P/L/PL trafia do istniejącej kolumny "DODATKOWA KOLUMNA" (nie do "Gięcie")
+    kol_kod_giecia = zapewnij_kolumne(ws, wiersz_nag, "DODATKOWA KOLUMNA",
+                                      aliasy=["dodatkowa kolumna"])
     kol_status = zapewnij_kolumne(ws, wiersz_nag, "sprawdzenie")
     kol_pl = zapewnij_kolumne(ws, wiersz_nag, "PL_z_propozycji")
     kol_kierunek = zapewnij_kolumne(ws, wiersz_nag, "kierunek_wg_zlozenia")
@@ -155,7 +157,7 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
     st_bazy = m_baza.zastosuj_baze(
         ws, wiersz_nag, baza, kol_zakupy, kol_nazwa, kol_mz,
         kol_propozycja, kol_technologia, kol_pl,
-        kol_sposob, kol_giecie, kol_status, kol_uwagi,
+        kol_sposob, kol_kod_giecia, kol_status, kol_uwagi,
         pl_wielopozycyjne=st_pl["wielopozycyjne"])
 
     wb.save(wynik)

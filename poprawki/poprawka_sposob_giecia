@@ -1,0 +1,32 @@
+musimy zmienic 
+1.
+wartosc sposób gięcia jest wklejana do 
+sposób gięcia w wykazie, a tam ilosci nie sa aktualne
+
+
+zmien aby 
+sposób gięcia z bazy zostało wklejane do sposób gięcia_z_bazy
+
+sposób gięcia_z_bazy utwórz w kolumnie przed Bezeichnung_Zlozenia
+
+
+2. do sposób gięcia wrzucamy na podstawie dodatkowa kolumna 
+gdy: 
+
+PL - (Anz.)/2 x jak pokazano, (Anz.)/2 x lustrzane odbicie
+P - Anz. x jak pokazano
+L - Anz. x lustrzane odbicie
+
+np. dla Anz. = 4
+PL - 2 x jak pokazano, 2 x lustrzane odbicie
+P - 4 x jak pokazano
+L - 4 x lustrzane odbicie
+
+Uwaga: gdy mamy w wykazie kolumnę ILOŚĆ DO WYKONANIA
+wtedy ilości bierzemy z tej kolumny, a nie z (Anz.)
+np 
+PL - (ILOŚĆ DO WYKONANIA)/2 x jak pokazano, (ILOŚĆ DO WYKONANIA)/2 x lustrzane odbicie
+P - ILOŚĆ DO WYKONANIA x jak pokazano
+L - ILOŚĆ DO WYKONANI x lustrzane odbicie
+
+
