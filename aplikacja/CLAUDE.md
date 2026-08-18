@@ -10,8 +10,9 @@ Ten katalog to **wersja robocza (dev)**. Wersja Docker na serwer Ubuntu już
 istnieje: **`../aplikacja-giecie-docker/`** (kod 1:1). **Zmiany robimy TU**,
 testujemy (`python app.py`), a potem **przenosimy kod** do wersji Docker:
 ```
-aplikacja/*                   -> ../aplikacja-giecie-docker/aplikacja/
-../tworzenie_bazy/buduj_baze.py -> ../aplikacja-giecie-docker/tworzenie_bazy/
+aplikacja/*                              -> ../aplikacja-giecie-docker/aplikacja/
+../tworzenie_bazy/buduj_baze.py          -> ../aplikacja-giecie-docker/tworzenie_bazy/
+../tworzenie_bazy/buduj_baze_komentarzy.py -> ../aplikacja-giecie-docker/tworzenie_bazy/
 ```
 (przenosisz sam KOD; `data/` w folderze docker zostaje). Potem na serwerze
 `docker compose up -d --build`. Docelowe wdrożenie: skill `/przenies-python-na-ubuntu`.
@@ -37,11 +38,13 @@ i to **tylko on** (+ `tworzenie_bazy/buduj_baze.py`), bez reszty repo. Dlatego:
 webowa używa **`aplikacja/baza/`** (wewnątrz paczki) — to jest OK dla Dockera.
 
 > ⚠️ **Zależność od `../tworzenie_bazy/` (twarda!):** `core/wgrywanie.py`
-> **na poziomie modułu** robi `sys.path.insert(../tworzenie_bazy)` i
-> `from buduj_baze import ...`, a `buduj_baze.py` wraca do `aplikacja/core/*`.
-> Ponieważ `app.py` importuje `wgrywanie`, **brak `tworzenie_bazy/buduj_baze.py`
+> ORAZ `core/wgrywanie_komentarzy.py` **na poziomie modułu** robią
+> `sys.path.insert(../tworzenie_bazy)` i `from buduj_baze[_komentarzy] import ...`,
+> a te wracają do `aplikacja/core/*`.
+> Ponieważ `app.py` importuje oba moduły, **brak któregokolwiek z plików
+> `tworzenie_bazy/buduj_baze.py`, `tworzenie_bazy/buduj_baze_komentarzy.py`
 > = app w ogóle nie wstaje (ImportError przy starcie)**. Dlatego wersja Docker
-> MUSI zawierać `tworzenie_bazy/buduj_baze.py` obok `aplikacja/` (odtworzony
+> MUSI zawierać OBA pliki obok `aplikacja/` (odtworzony
 > układ repo — patrz `../aplikacja-giecie-docker/`). Dodatkowo `pipeline.py` ma
 > `DOMYSLNA_BAZA = KATALOG_PROJEKTU / "tworzenie_bazy"` — używane tylko przez CLI
 > (`python -m core.pipeline` bez `sciezka_bazy`); serwer WWW podaje
@@ -84,13 +87,15 @@ port z env; ścieżki na wolumeny.
 ## Struktura katalogu
 
 ```
-app.py            # trasy: / , /analiza , /wgraj-do-bazy , /pobierz/<> , /pobierz-baze/<>
+app.py            # trasy: / , /analiza , /wgraj-do-bazy , /wgraj-do-bazy-komentarzy ,
+                  #        /pobierz/<> , /pobierz-baze/<>
 config.py         # ścieżki + ustawienia (env-nadpisywalne)
 core/             # logika pipeline (opis w ../CLAUDE.md)
-templates/        # index, wynik, wgranie, blad — używają url_for
+templates/        # index, wynik, wgranie, wgranie_komentarzy, blad — używają url_for
 static/styl.css   # ciemny styl (teal #14b8a6, zero border-radius, bez CDN)
 dane/elementy1.xlsx   # baza elementów (wymagany wsad)
-baza/             # pliki baza_sposobu_giecia*.xlsx (seed + wgrania); backupy/ pomijane w czytaniu
+baza/             # OBIE bazy: baza_sposobu_giecia*.xlsx i baza_komentarzy*.xlsx
+                  # (seed + wgrania); backupy/ pomijane w czytaniu
 uploads/ wyniki/  # runtime (ignorowane w git)
 ```
 

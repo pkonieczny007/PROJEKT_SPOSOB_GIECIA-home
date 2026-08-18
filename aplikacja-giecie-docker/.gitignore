@@ -1,4 +1,4 @@
-# Konfiguracja lokalna (z haseł/ustawień hosta).
+# Konfiguracja lokalna (poświadczenia QNAP!).
 .env
 
 # Dane runtime — regenerowalne / rosnące w trakcie pracy.
@@ -9,7 +9,9 @@ data/wyniki/
 __pycache__/
 *.py[cod]
 
-# Zachowujemy w repo (seed do działania od razu):
-#   data/baza/*.xlsx, data/dane/elementy1.xlsx
+# Zachowujemy w repo:
+#   data/dane/elementy1.xlsx           (wsad — baza elementów)
+#   aplikacja/baza/baza_sposobu_giecia.xlsx  (schemat kolumn dla WGRAJ DO BAZY)
+# Baza sposobu gięcia (v2/v3/wgrania) NIE jest w repo — leży na QNAP (baza_giecia).
 !data/uploads/.gitkeep
 !data/wyniki/.gitkeep

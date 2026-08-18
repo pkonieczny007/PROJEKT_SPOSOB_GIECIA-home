@@ -14,6 +14,16 @@ Dwa tryby żyjące obok siebie:
 2. **TWORZENIE BAZY** — z przerobionych wykazów (z ręcznie wypełnionym
    „sposób gięcia") budujemy/dogrywamy bazę do wyszukiwania.
 
+Aplikacja obsługuje **DWIE niezależne bazy** leżące w tym samym katalogu:
+
+| baza | pliki | klucz | zakres wierszy |
+|---|---|---|---|
+| sposobu gięcia | `baza_sposobu_giecia*.xlsx` | (Nazwa, Material_Zlozenia) | tylko BLACHA |
+| podpowiedzi | `baza_komentarzy*.xlsx` | sama Nazwa (Zeinr_pPosn) | **wszystkie** wiersze z Zeinr |
+
+Druga baza uzupełnia kolumny **Komentarz dla technologów / INFO / KOOP-USŁUGA**
+(prośba technologów: „żeby uzupełniały się automatycznie tak jak gięcie").
+
 Cała komunikacja, kod i komentarze **po polsku**.
 
 ## Dwie wersje aplikacji (WAŻNE — workflow zmian)
@@ -22,6 +32,9 @@ Aplikacja żyje w **dwóch** miejscach:
 - **`aplikacja/`** — wersja robocza (Windows, dev). **TU robimy wszystkie
   zmiany i testujemy** (`python app.py`).
 - **`aplikacja-giecie-docker/`** — wersja Docker na serwer Ubuntu (kod 1:1).
+  Różnica konfiguracyjna: **baza sposobu gięcia leży na QNAP** (CIFS,
+  `\\Qnap-energo\baza\.data\sql_data\data\baza_giecia` — pliki v2/v3 + wgrywane),
+  a nie lokalnie; elementy/uploady/wyniki lokalnie w `data/`.
 
 **Zasada:** zmieniasz i testujesz w `aplikacja/`, a potem **przenosisz kod** do
 `aplikacja-giecie-docker/` i przebudowujesz kontener:
@@ -51,8 +64,10 @@ aplikacja/               # aplikacja Flask (port 5210)
     zlozenia_kontekst.py #  Material_Zlozenia / Bezeichnung_Zlozenia (fill-down)
     prawe_lewe.py        #  P/L z propozycji, rysunek wielopozycyjny, kierunek wg złożenia
     baza.py              #  wczytanie bazy, przeliczenie „sposób gięcia", statusy
-    pipeline.py          #  orkiestracja kroków 1-6 (CLI: python -m core.pipeline plik)
+    podpowiedzi.py       #  DRUGA baza: komentarze/INFO/KOOP (filtr szumu, kanonizacja)
+    pipeline.py          #  orkiestracja kroków 1-7 (CLI: python -m core.pipeline plik)
     wgrywanie.py         #  zbieranie wpisów do bazy (współdzielone z buduj_baze.py)
+    wgrywanie_komentarzy.py  #  to samo dla bazy podpowiedzi
   templates/ static/     # proste UI (ciemny styl VACA/Integra)
   dane/elementy1.xlsx    # baza elementów do dopasowania (wymagany wsad, ~1,7 MB)
   uploads/ wyniki/       # runtime (IGNOROWANE w git)
@@ -60,6 +75,7 @@ tworzenie_bazy/          # Etap 3 — budowa bazy
   baza_sposobu_giecia*.xlsx   # pliki bazy (klucz: Nazwa + Material_Zlozenia)
   buduj_baze.py               # CLI scalające przerobione wykazy w bazę
   buduj_baze_zbiorczo.py
+  buduj_baze_komentarzy.py    # CLI budujące bazę podpowiedzi (klucz: Nazwa)
 aplikacja-giecie-docker/ # wersja Docker (kod 1:1 z aplikacja/) — na serwer Ubuntu
   aplikacja/ tworzenie_bazy/   # kod (układ jak repo, żeby importy działały)
   data/                        # baza/dane/uploads/wyniki (bind mount, seed)
@@ -82,10 +98,13 @@ cd aplikacja && python -m core.pipeline "wykaz.xlsx" ["wynik.xlsx"]
 
 # wsad całego rocznika (wynik do wyniki_v3/, status z czerwonym NIEZROBIONE)
 python przetworz_wsad.py 2026
+
+# przebudowa bazy podpowiedzi od zera ze wszystkich list roboczych (~10 min)
+cd tworzenie_bazy && python buduj_baze_komentarzy.py --katalog ../listy_robocze
 ```
 
 Trasy Flask: `/` (upload), `/analiza` (POST), `/wgraj-do-bazy` (POST),
-`/pobierz/<nazwa>`, `/pobierz-baze/<nazwa>`.
+`/wgraj-do-bazy-komentarzy` (POST), `/pobierz/<nazwa>`, `/pobierz-baze/<nazwa>`.
 
 ## Mechanika (kroki pipeline — źródło prawdy: `prompty/opis tworzenia wartosci`)
 
@@ -109,6 +128,53 @@ Trasy Flask: `/` (upload), `/analiza` (POST), `/wgraj-do-bazy` (POST),
 6. **Status** (`sprawdzenie`): `SPRAWDZONE (baza)` > `SPRAWDZONE (propozycja P/L)`
    > `DO SPRAWDZENIA (rysunek)` > `BRAK PROPOZYCJI`. Kod P/L/PL trafia do
    kolumny `DODATKOWA KOLUMNA` (nie do „Gięcie").
+7. **Podpowiedzi komentarzy** (`core/podpowiedzi.py`) — klucz `Nazwa`, wszystkie
+   wiersze z Zeinr. Wynik do OSOBNYCH kolumn: `propozycja komentarze dla
+   technologów`, `propozycja INFO`, `propozycja KOOP/USŁUGA` oraz
+   `propozycja_uwagi` (warianty alternatywne, flaga „pozycja bywała usuwana",
+   rozbieżność z wpisem ręcznym). Ręcznych wpisów NIGDY nie nadpisujemy.
+
+## Baza podpowiedzi — dlaczego tak (WAŻNE przy zmianach)
+
+Reguły w `core/podpowiedzi.py` NIE są intuicyjne — wynikają z pomiaru
+(walidacja hold-out: baza z 2025 sprawdzana na wykazach 2026). Zanim je
+zmienisz, **powtórz pomiar** — jest odtwarzalny w kilkanaście minut:
+zbuduj bazę z plików `2025__*` i porównaj podpowiedź z wpisem technologa
+w plikach `2026__*`.
+
+Wynik zmierzony kodem produkcyjnym (64 wykazy treningowe, 98 testowych):
+
+| pole | trafione | błędne | precyzja |
+|---|---|---|---|
+| KOMENTARZ | 6688 | 394 | **94.4%** |
+| INFO | 2213 | 791 | **73.7%** |
+| KOOP | 684 | 30 | **95.8%** |
+
+Największe pozostałe błędy: `AGGREGATE` vs `HARISPAL` w KOOP (który kooperant
+dostał robotę — realnie zmienne między zleceniami) oraz doprecyzowania w INFO
+(`tokarz` vs `tokarz - wykonać z pręta fi65` — podpowiedź jest poprawna, tylko
+uboższa). INFO jest najsłabsze i tak ma zostać: to pole zbiera najbardziej
+różnorodne treści.
+
+- **Klucz to sama `Nazwa`**, bez `Material_Zlozenia`. Komentarz to cecha
+  elementu, nie jego miejsca w złożeniu; dodanie kontekstu tylko rozdrabnia
+  klucze. Sam `Zeinr` (bez `Posn`) daje 3-40x więcej fałszywych podpowiedzi.
+- **`magazyn` i `kooperacja` to NIE szum** (92-93% zgodności między
+  zamówieniami) — mimo że wyglądają na decyzję jednorazową.
+- **Szum to**: kolory RAL (0% zgodności), ilości sztuk, korekty/błędy oraz
+  — zależnie od POLA — `ocynk` w KOOP (0/2966!), `aggregate` w KOMENTARZU (1%,
+  ale w KOOP 98%). Dlatego listy szumu są osobne dla każdego pola.
+- **Kanonizacja** wariantów słownych podnosi precyzję INFO z 63% na 78%.
+  Zawsze wybieramy brzmienie DOMINUJĄCE w danych — niczego nie wymyślamy.
+- **Zliczamy bez rozróżniania wielkości liter** („kooperacja"/„KOOPERACJA").
+- Konflikt rozstrzyga **wartość najczęstsza** (liczona w wykazach), remis —
+  nowszy wykaz. „Najnowszy wygrywa" wypadło gorzej (81.7% vs 91.8%).
+- `usunięte`/`pozycja usunięta` NIE jest podpowiedzią — ustawia flagę
+  `FLAGA_USUWANA` i trafia do kolumny uwag.
+- Nagłówek komentarza w wykazach bywa z literówką: **`KOMENTARZE DLA
+  TECHONLOOW`** (82 ze 110 plików) — stąd dopasowanie po fragmentach.
+  `dopasuj_pole` celowo odrzuca nagłówki zaczynające się od `propozycja`,
+  żeby ponowne wgranie wyniku nie wciągnęło do bazy własnych podpowiedzi.
 
 ## Konwencje i pułapki (WAŻNE)
 
