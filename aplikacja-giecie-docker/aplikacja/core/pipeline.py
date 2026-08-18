@@ -13,6 +13,7 @@ from pathlib import Path
 import openpyxl
 
 from . import baza as m_baza
+from . import podpowiedzi as m_podpowiedzi
 from . import propozycje as m_propozycje
 from .prawe_lewe import wypelnij_prawe_lewe
 from .wykaz import puste, zapewnij_kolumne, znajdz_kolumne_prefix, znajdz_naglowek
@@ -119,6 +120,15 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
     # tuż przed Bezeichnung_Zlozenia
     kol_z_bazy = zapewnij_kolumne(ws, wiersz_nag, "sposób gięcia_z_bazy",
                                   aliasy=["sposob giecia_z_bazy"])
+    # kolumny źródłowe technologa (KOMENTARZ/INFO/KOOP) — SZUKANE ZANIM
+    # dołożymy własne kolumny "propozycja ...", żeby ich nie pomylić
+    kol_zrodlowe_podpowiedzi = m_podpowiedzi.znajdz_kolumny_zrodlowe(ws, wiersz_nag)
+    kol_podpowiedzi = {
+        pole: zapewnij_kolumne(ws, wiersz_nag, nazwa)
+        for pole, nazwa in m_podpowiedzi.KOLUMNY_WYNIKOWE.items()
+    }
+    kol_uwagi_podpowiedzi = zapewnij_kolumne(ws, wiersz_nag,
+                                             m_podpowiedzi.KOLUMNA_UWAG)
     # Bezeichnung_Zlozenia zawsze jako OSTATNIA kolumna (przed rozbiciem od BX)
     # — długi tekst nie zasłania kolumn wynikowych
     kol_bz = zapewnij_kolumne(ws, wiersz_nag, "Bezeichnung_Zlozenia")
@@ -176,6 +186,27 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
         kol_anz=kol_anz, kol_ilosc=kol_ilosc,
         pl_wielopozycyjne=st_pl["wielopozycyjne"])
 
+    # KROK 7: podpowiedzi KOMENTARZ / INFO / KOOP z drugiej bazy
+    # (baza_komentarzy*.xlsx w tym samym katalogu; klucz to sama Nazwa,
+    # dotyczy WSZYSTKICH wierszy z Zeinr, nie tylko blach)
+    pliki_podpowiedzi = (m_podpowiedzi.znajdz_pliki_bazy(sciezka_bazy)
+                         if sciezka_bazy.is_dir() else [])
+    if pliki_podpowiedzi:
+        baza_podpowiedzi = m_podpowiedzi.wczytaj_bazy(pliki_podpowiedzi)
+        uwagi.append(f"Baza podpowiedzi: {len(baza_podpowiedzi)} kluczy z plików: "
+                     + ", ".join(p.name for p in pliki_podpowiedzi) + ".")
+        st_podpowiedzi = m_podpowiedzi.zastosuj_podpowiedzi(
+            ws, wiersz_nag, baza_podpowiedzi, kol_zeinr, kol_posn,
+            kol_podpowiedzi, kol_uwagi_podpowiedzi,
+            kolumny_zrodlowe=kol_zrodlowe_podpowiedzi)
+    else:
+        st_podpowiedzi = {"wierszy_z_podpowiedzia": 0, "komentarz": 0, "info": 0,
+                          "koop": 0, "flagi_usuwana": 0, "rozbieznosci": 0,
+                          "bez_trafienia": 0}
+        uwagi.append(f"Brak plików bazy podpowiedzi "
+                     f"({m_podpowiedzi.PREFIKS_BAZY}*.xlsx w {sciezka_bazy}) — "
+                     "kolumny propozycji komentarzy zostały puste.")
+
     wb.save(wynik)
 
     # liczymy tylko wiersze z danymi (na końcu wykazów bywają tysiące
@@ -198,6 +229,12 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
         "do_sprawdzenia": st_bazy["do_sprawdzenia"],
         "brak_propozycji": st_bazy["brak_propozycji"],
         "pl_z_propozycji": st_pl["pl_z_propozycji"],
+        "podpowiedzi_wierszy": st_podpowiedzi["wierszy_z_podpowiedzia"],
+        "podpowiedzi_komentarz": st_podpowiedzi["komentarz"],
+        "podpowiedzi_info": st_podpowiedzi["info"],
+        "podpowiedzi_koop": st_podpowiedzi["koop"],
+        "podpowiedzi_flagi": st_podpowiedzi["flagi_usuwana"],
+        "podpowiedzi_rozbieznosci": st_podpowiedzi["rozbieznosci"],
         "uwagi": uwagi,
         "czas_s": round(time.time() - start, 1),
     }

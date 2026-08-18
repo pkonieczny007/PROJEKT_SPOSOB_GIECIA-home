@@ -49,6 +49,27 @@
     </section>
 
     <section class="panel">
+      <h2>Wgraj do bazy podpowiedzi (komentarze / INFO / KOOP)</h2>
+      <form action="{{ url_for('wgranie_do_bazy_komentarzy') }}" method="post" enctype="multipart/form-data">
+        <div class="pole">
+          <input type="file" name="plik" accept=".xlsx,.xlsm" required>
+        </div>
+        <div class="pole">
+          <button type="submit" class="przycisk">Wgraj do bazy podpowiedzi</button>
+        </div>
+      </form>
+      <p class="pomoc">
+        Plik wsadowy to <strong>przerobiony wykaz</strong> z wypełnionymi kolumnami
+        <strong>Komentarz dla technologów</strong>, <strong>INFO</strong> i
+        <strong>KOOP/USŁUGA</strong>. Zbierane są wiersze z czytelnym Zeinr —
+        <strong>nie tylko blachy</strong>. Wartości jednorazowe dla zlecenia
+        (kolory RAL, ilości sztuk, korekty) są pomijane. Wynik zapisywany jest
+        jako <strong>baza_komentarzy_wgranie_&lt;data&gt;.xlsx</strong>.
+        Plik wsadowy pozostaje nietknięty.
+      </p>
+    </section>
+
+    <section class="panel">
       <h2>Źródła danych</h2>
       <table class="tabela">
         <thead>
@@ -65,6 +86,17 @@
             <td>
               {% if pliki_bazy %}
                 <span class="wskaznik ok">● {{ pliki_bazy | length }} plik(ów)</span>
+              {% else %}
+                <span class="wskaznik brak">● brak plików</span>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td>Baza podpowiedzi (komentarze / INFO / KOOP)</td>
+            <td class="sciezka">{{ katalog_bazy }}</td>
+            <td>
+              {% if pliki_bazy_komentarzy %}
+                <span class="wskaznik ok">● {{ pliki_bazy_komentarzy | length }} plik(ów)</span>
               {% else %}
                 <span class="wskaznik brak">● brak plików</span>
               {% endif %}
@@ -91,6 +123,17 @@
       </p>
       <ul class="pliki-bazy">
         {% for nazwa in pliki_bazy %}
+          <li><a href="{{ url_for('pobierz_baze', nazwa=nazwa) }}" download>{{ nazwa }}</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if pliki_bazy_komentarzy %}
+      <p class="pomoc">
+        Baza podpowiedzi to pliki <strong>baza_komentarzy*.xlsx/.xlsm</strong>
+        z tego samego katalogu (klucz: sama <strong>Nazwa</strong> = Zeinr_pPosn):
+      </p>
+      <ul class="pliki-bazy">
+        {% for nazwa in pliki_bazy_komentarzy %}
           <li><a href="{{ url_for('pobierz_baze', nazwa=nazwa) }}" download>{{ nazwa }}</a></li>
         {% endfor %}
       </ul>

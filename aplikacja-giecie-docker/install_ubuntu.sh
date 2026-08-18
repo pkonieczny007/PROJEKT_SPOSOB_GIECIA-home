@@ -26,17 +26,42 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 1
 fi
 
+# --- 2b. cifs-utils (wymagany do montażu udziału QNAP po CIFS) --------------
+if ! dpkg -s cifs-utils >/dev/null 2>&1; then
+  echo "Instaluję cifs-utils (montaż QNAP)..."
+  apt-get update -qq && apt-get install -y cifs-utils
+else
+  echo "cifs-utils już zainstalowany."
+fi
+
 # --- 3. Plik .env ----------------------------------------------------------
 # Uwaga: QNAP/Samba potrafi ukrywać pliki z kropką — sprawdź 'ls -la',
 # jeśli .env.example "nie istnieje".
 if [ ! -f .env ]; then
   if [ -f .env.example ]; then
     cp .env.example .env
-    echo "Utworzono .env z .env.example (wartości domyślne — edytuj w razie potrzeby)."
+    # installer działa jako root — oddaj .env użytkownikowi, żeby dało się
+    # go edytować bez sudo (inaczej 'nano .env' nie zapisze zmian).
+    if [ -n "${SUDO_USER:-}" ]; then
+      chown "${SUDO_USER}:$(id -gn "${SUDO_USER}")" .env 2>/dev/null || true
+    fi
+    echo "Utworzono .env z .env.example."
+    echo ">>> Uzupełnij w .env dane logowania QNAP (QNAP_USERNAME/QNAP_PASSWORD) i uruchom ponownie."
+    echo "    (edytuj:  nano .env )"
+    exit 0
   else
     echo "BŁĄD: brak .env oraz .env.example (sprawdź 'ls -la' — pliki z kropką bywają ukryte)."
     exit 1
   fi
+fi
+
+# Nie startuj z niewypełnionymi poświadczeniami QNAP.
+# Pomijamy KOMENTARZE (linie z '#') — inaczej wzmianka o TU_WPISZ w nagłówku
+# .env dawałaby fałszywy alarm mimo wpisanych danych.
+if grep -v '^[[:space:]]*#' .env | grep -q "TU_WPISZ"; then
+  echo "BŁĄD: w .env są niewypełnione pola TU_WPISZ_* (dane logowania QNAP)."
+  echo "      Uzupełnij QNAP_USERNAME i QNAP_PASSWORD, potem uruchom ponownie."
+  exit 1
 fi
 
 # --- 4. Budowa i start -----------------------------------------------------

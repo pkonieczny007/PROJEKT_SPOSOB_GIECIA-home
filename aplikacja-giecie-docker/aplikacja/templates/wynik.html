@@ -31,6 +31,26 @@
       <p class="pomoc">Czas przetwarzania: {{ '%.2f' | format(raport.czas_s) }} s</p>
     </section>
 
+    <section class="panel">
+      <h2>Podpowiedzi: komentarze / INFO / KOOP</h2>
+      <table class="tabela raport">
+        <tbody>
+          <tr><td>Wierszy z podpowiedzią</td><td class="liczba">{{ raport.podpowiedzi_wierszy }}</td></tr>
+          <tr><td>— propozycja komentarza dla technologów</td><td class="liczba">{{ raport.podpowiedzi_komentarz }}</td></tr>
+          <tr><td>— propozycja INFO</td><td class="liczba">{{ raport.podpowiedzi_info }}</td></tr>
+          <tr><td>— propozycja KOOP/USŁUGA</td><td class="liczba">{{ raport.podpowiedzi_koop }}</td></tr>
+          <tr><td>Pozycji bywających usuwanych (flaga)</td><td class="liczba">{{ raport.podpowiedzi_flagi }}</td></tr>
+          <tr><td>Rozbieżności z wpisem w wykazie</td><td class="liczba">{{ raport.podpowiedzi_rozbieznosci }}</td></tr>
+        </tbody>
+      </table>
+      <p class="pomoc">
+        Podpowiedzi trafiają do osobnych kolumn <strong>propozycja ...</strong> —
+        nic wpisanego ręcznie nie jest nadpisywane. Kolumna
+        <strong>propozycja_uwagi</strong> zbiera warianty alternatywne
+        i ostrzeżenia.
+      </p>
+    </section>
+
     {% if raport.uwagi %}
     <section class="panel">
       <h2>Uwagi</h2>

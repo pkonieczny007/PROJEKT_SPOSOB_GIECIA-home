@@ -22,7 +22,9 @@ from flask import (
 import config
 from core.baza import znajdz_pliki_bazy
 from core.pipeline import przetworz_wykaz
+from core.podpowiedzi import znajdz_pliki_bazy as znajdz_pliki_bazy_komentarzy
 from core.wgrywanie import wgraj_do_bazy
+from core.wgrywanie_komentarzy import wgraj_do_bazy_komentarzy
 
 
 # --- Inicjalizacja aplikacji ------------------------------------------------
@@ -119,10 +121,12 @@ def przyjmij_upload(zadanie):
 def strona_glowna():
     """Formularz przesyłania wykazu wraz z informacją o bazach."""
     pliki_bazy = znajdz_pliki_bazy(config.KATALOG_BAZY)
+    pliki_bazy_komentarzy = znajdz_pliki_bazy_komentarzy(config.KATALOG_BAZY)
     kontekst = {
         "dozwolone": sorted(config.DOZWOLONE_ROZSZERZENIA),
         "katalog_bazy": str(config.KATALOG_BAZY),
         "pliki_bazy": [p.name for p in pliki_bazy],
+        "pliki_bazy_komentarzy": [p.name for p in pliki_bazy_komentarzy],
         "sciezka_elementy": str(config.SCIEZKA_ELEMENTY),
         "elementy_istnieje": config.SCIEZKA_ELEMENTY.exists(),
     }
@@ -182,6 +186,29 @@ def wgranie_do_bazy():
         ), 500
 
     return render_template("wgranie.html", raport=raport)
+
+
+@app.route("/wgraj-do-bazy-komentarzy", methods=["POST"])
+def wgranie_do_bazy_komentarzy():
+    """MODUŁ WGRAJ DO BAZY PODPOWIEDZI (KOMENTARZ / INFO / KOOP).
+
+    Wynik ląduje w katalogu bazy jako baza_komentarzy_wgranie_<DDMMRRRR>
+    i od tej chwili jest widziany przez analizę.
+    """
+    sciezka_wejsciowa, oryginalna_nazwa, blad = przyjmij_upload(request)
+    if blad:
+        return blad
+
+    try:
+        raport = wgraj_do_bazy_komentarzy(sciezka_wejsciowa, config.KATALOG_BAZY,
+                                          nazwa_zrodla=oryginalna_nazwa)
+    except Exception as wyjatek:  # noqa: BLE001 - komunikat pokazujemy użytkownikowi
+        return render_template(
+            "blad.html",
+            komunikat=f"Błąd podczas wgrywania do bazy podpowiedzi: {wyjatek}",
+        ), 500
+
+    return render_template("wgranie_komentarzy.html", raport=raport)
 
 
 @app.route("/pobierz/<path:nazwa>", methods=["GET"])

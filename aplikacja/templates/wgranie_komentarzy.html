@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPOSÓB GIĘCIA — wgranie do bazy podpowiedzi</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styl.css') }}">
+</head>
+<body>
+  <div class="kontener">
+    <header class="naglowek">
+      <h1>Wgranie do bazy podpowiedzi</h1>
+      <p class="podtytul">Plik wsadowy: <strong>{{ raport.plik }}</strong></p>
+    </header>
+
+    <section class="panel">
+      <h2>Raport</h2>
+      <table class="tabela raport">
+        <tbody>
+          <tr><td>Pozycji zapisanych do bazy</td><td class="liczba">{{ raport.wpisow }}</td></tr>
+          <tr><td>— nowych (klucz nieznany bazie)</td><td class="liczba">{{ raport.nowe_klucze }}</td></tr>
+          <tr><td>— nowa wartość dla znanego klucza</td><td class="liczba">{{ raport.nowe_wartosci }}</td></tr>
+          <tr><td>— już znanych (ta sama wartość)</td><td class="liczba">{{ raport.znane }}</td></tr>
+          <tr><td>— zmienionych względem bazy</td><td class="liczba">{{ raport.zmiany }}</td></tr>
+          <tr><td>Plików bazy przed wgraniem</td><td class="liczba">{{ raport.plikow_bazy_przed }}</td></tr>
+          <tr><td>Kluczy w bazie przed wgraniem</td><td class="liczba">{{ raport.kluczy_bazy_przed }}</td></tr>
+        </tbody>
+      </table>
+      <p class="pomoc">Czas przetwarzania: {{ '%.2f' | format(raport.czas_s) }} s</p>
+      {% if raport.plik_bazy %}
+      <p class="pomoc">
+        Zapisano: <span class="sciezka">{{ raport.sciezka_bazy }}</span>
+      </p>
+      {% endif %}
+    </section>
+
+    {% if raport.uwagi %}
+    <section class="panel">
+      <h2>Uwagi</h2>
+      <ul class="uwagi">
+        {% for uwaga in raport.uwagi %}
+          <li>{{ uwaga }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="panel akcje">
+      {% if raport.plik_bazy %}
+      <a class="przycisk duzy" href="{{ url_for('pobierz_baze', nazwa=raport.plik_bazy) }}">Pobierz plik bazy</a>
+      {% endif %}
+      <a class="link" href="{{ url_for('strona_glowna') }}">Powrót</a>
+    </section>
+  </div>
+</body>
+</html>
