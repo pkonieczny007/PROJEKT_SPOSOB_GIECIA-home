@@ -33,7 +33,8 @@ from .podpowiedzi import (
 
 KATALOG_APLIKACJI = Path(__file__).resolve().parents[1]
 KATALOG_PROJEKTU = KATALOG_APLIKACJI.parent
-KATALOG_BAZY = KATALOG_APLIKACJI / "baza"
+# WŁASNY katalog bazy podpowiedzi — rozdzielony od bazy sposobu gięcia.
+KATALOG_BAZY = KATALOG_APLIKACJI / "baza_komentarzy"
 KATALOG_NARZEDZI = KATALOG_PROJEKTU / "tworzenie_bazy"
 
 sys.path.insert(0, str(KATALOG_NARZEDZI))

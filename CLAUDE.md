@@ -14,12 +14,19 @@ Dwa tryby żyjące obok siebie:
 2. **TWORZENIE BAZY** — z przerobionych wykazów (z ręcznie wypełnionym
    „sposób gięcia") budujemy/dogrywamy bazę do wyszukiwania.
 
-Aplikacja obsługuje **DWIE niezależne bazy** leżące w tym samym katalogu:
+Aplikacja obsługuje **DWIE niezależne bazy, każda we WŁASNYM katalogu**:
 
-| baza | pliki | klucz | zakres wierszy |
-|---|---|---|---|
-| sposobu gięcia | `baza_sposobu_giecia*.xlsx` | (Nazwa, Material_Zlozenia) | tylko BLACHA |
-| podpowiedzi | `baza_komentarzy*.xlsx` | sama Nazwa (Zeinr_pPosn) | **wszystkie** wiersze z Zeinr |
+| baza | katalog | pliki | klucz | zakres wierszy |
+|---|---|---|---|---|
+| sposobu gięcia | `aplikacja/baza/` (`KATALOG_BAZY`) | `baza_sposobu_giecia*.xlsx` | (Nazwa, Material_Zlozenia) | tylko BLACHA |
+| podpowiedzi | `aplikacja/baza_komentarzy/` (`KATALOG_BAZY_KOMENTARZY`) | `baza_komentarzy*.xlsx` | sama Nazwa (Zeinr_pPosn) | **wszystkie** wiersze z Zeinr |
+
+> **Katalogi są rozdzielone celowo — nie łącz ich z powrotem.** Wersja
+> produkcyjna ma funkcję „Scal bazę (MERGE + archiwum)", która scala pliki
+> z katalogu bazy gięcia, a resztę odkłada do `backupy/`. Baza podpowiedzi
+> trzymana w tym samym katalogu mogłaby zostać wciągnięta do scalania albo
+> zarchiwizowana — czyli zniknąć przy jednym kliknięciu.
+> Na QNAP: `...\data\baza_giecia` i `...\data\baza_komentarzy`.
 
 Druga baza uzupełnia kolumny **Komentarz dla technologów / INFO / KOOP-USŁUGA**
 (prośba technologów: „żeby uzupełniały się automatycznie tak jak gięcie").

@@ -43,7 +43,9 @@ from core.podpowiedzi import (                                  # noqa: E402
 )
 from core.wykaz import tekst, znajdz_naglowek                   # noqa: E402
 
-KATALOG_BAZY = KATALOG_PROJEKTU / "aplikacja" / "baza"
+# Baza podpowiedzi ma WŁASNY katalog (nie miesza się z bazą sposobu gięcia —
+# patrz aplikacja/config.py).
+KATALOG_BAZY = KATALOG_PROJEKTU / "aplikacja" / "baza_komentarzy"
 DOMYSLNY_WYNIK = KATALOG_BAZY / "baza_komentarzy.xlsx"
 
 

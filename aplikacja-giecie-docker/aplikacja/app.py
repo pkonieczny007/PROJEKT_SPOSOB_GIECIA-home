@@ -35,9 +35,11 @@ app.config["MAX_CONTENT_LENGTH"] = config.MAX_CONTENT_LENGTH
 # Utworzenie folderów roboczych przy starcie.
 config.FOLDER_UPLOAD.mkdir(exist_ok=True)
 config.FOLDER_WYNIKI.mkdir(exist_ok=True)
-# Folder na backupy plików bazy (podfoldery katalogu bazy nie są czytane).
+# Foldery na backupy plików baz (podfoldery katalogów baz nie są czytane).
 if config.KATALOG_BAZY.is_dir():
     config.FOLDER_BACKUPY.mkdir(exist_ok=True)
+if config.KATALOG_BAZY_KOMENTARZY.is_dir():
+    config.FOLDER_BACKUPY_KOMENTARZY.mkdir(exist_ok=True)
 
 
 # --- Funkcje pomocnicze -----------------------------------------------------
@@ -121,10 +123,11 @@ def przyjmij_upload(zadanie):
 def strona_glowna():
     """Formularz przesyłania wykazu wraz z informacją o bazach."""
     pliki_bazy = znajdz_pliki_bazy(config.KATALOG_BAZY)
-    pliki_bazy_komentarzy = znajdz_pliki_bazy_komentarzy(config.KATALOG_BAZY)
+    pliki_bazy_komentarzy = znajdz_pliki_bazy_komentarzy(config.KATALOG_BAZY_KOMENTARZY)
     kontekst = {
         "dozwolone": sorted(config.DOZWOLONE_ROZSZERZENIA),
         "katalog_bazy": str(config.KATALOG_BAZY),
+        "katalog_bazy_komentarzy": str(config.KATALOG_BAZY_KOMENTARZY),
         "pliki_bazy": [p.name for p in pliki_bazy],
         "pliki_bazy_komentarzy": [p.name for p in pliki_bazy_komentarzy],
         "sciezka_elementy": str(config.SCIEZKA_ELEMENTY),
@@ -150,8 +153,10 @@ def analiza():
     # Uruchomienie pipeline (baza z katalogu wskazanego w config,
     # spójnie z modułem WGRAJ DO BAZY). Wyjątki -> strona błędu.
     try:
-        raport = przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
-                                 sciezka_bazy=config.KATALOG_BAZY)
+        raport = przetworz_wykaz(
+            sciezka_wejsciowa, sciezka_wynikowa,
+            sciezka_bazy=config.KATALOG_BAZY,
+            sciezka_bazy_komentarzy=config.KATALOG_BAZY_KOMENTARZY)
     except Exception as wyjatek:  # noqa: BLE001 - komunikat pokazujemy użytkownikowi
         return render_template(
             "blad.html",
@@ -200,7 +205,8 @@ def wgranie_do_bazy_komentarzy():
         return blad
 
     try:
-        raport = wgraj_do_bazy_komentarzy(sciezka_wejsciowa, config.KATALOG_BAZY,
+        raport = wgraj_do_bazy_komentarzy(sciezka_wejsciowa,
+                                          config.KATALOG_BAZY_KOMENTARZY,
                                           nazwa_zrodla=oryginalna_nazwa)
     except Exception as wyjatek:  # noqa: BLE001 - komunikat pokazujemy użytkownikowi
         return render_template(
@@ -219,8 +225,15 @@ def pobierz(nazwa: str):
 
 @app.route("/pobierz-baze/<path:nazwa>", methods=["GET"])
 def pobierz_baze(nazwa: str):
-    """Zwraca plik bazy z katalogu bazy jako załącznik (do wglądu)."""
+    """Zwraca plik bazy sposobu gięcia jako załącznik (do wglądu)."""
     return send_from_directory(config.KATALOG_BAZY, nazwa, as_attachment=True)
+
+
+@app.route("/pobierz-baze-komentarzy/<path:nazwa>", methods=["GET"])
+def pobierz_baze_komentarzy(nazwa: str):
+    """Zwraca plik bazy podpowiedzi (osobny katalog niż baza gięcia)."""
+    return send_from_directory(config.KATALOG_BAZY_KOMENTARZY, nazwa,
+                               as_attachment=True)
 
 
 # --- Start serwera ----------------------------------------------------------

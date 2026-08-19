@@ -29,7 +29,8 @@ i to **tylko on** (+ `tworzenie_bazy/buduj_baze.py`), bez reszty repo. Dlatego:
 
 | Zasób | Ścieżka (domyślna) | Env | Docker |
 |---|---|---|---|
-| Katalog bazy | `aplikacja/baza/` | `KATALOG_BAZY` | wolumen **zapisywalny** (WGRAJ DO BAZY pisze tu) |
+| Katalog bazy gięcia | `aplikacja/baza/` | `KATALOG_BAZY` | wolumen **zapisywalny** (WGRAJ DO BAZY pisze tu) |
+| Katalog bazy podpowiedzi | `aplikacja/baza_komentarzy/` | `KATALOG_BAZY_KOMENTARZY` | **osobny** wolumen zapisywalny |
 | Baza elementów | `aplikacja/dane/elementy1.xlsx` | `SCIEZKA_ELEMENTY` | w obrazie lub wolumen |
 | Uploady | `aplikacja/uploads/` | `FOLDER_UPLOAD` | wolumen zapisywalny |
 | Wyniki | `aplikacja/wyniki/` | `FOLDER_WYNIKI` | wolumen zapisywalny |
@@ -66,9 +67,10 @@ webowa używa **`aplikacja/baza/`** (wewnątrz paczki) — to jest OK dla Docker
 ## Konfiguracja przez env (`config.py`)
 
 Wszystkie stałe nadpisywalne z `os.environ`: `PORT` (5210), `HOST` (0.0.0.0),
-`DEBUG`, `MAX_CONTENT_LENGTH`, `KATALOG_BAZY`, `SCIEZKA_ELEMENTY`,
-`FOLDER_UPLOAD`, `FOLDER_WYNIKI`. Pod Dockera: **`DEBUG=false`**, `HOST=0.0.0.0`,
-port z env; ścieżki na wolumeny.
+`DEBUG`, `MAX_CONTENT_LENGTH`, `KATALOG_BAZY`, **`KATALOG_BAZY_KOMENTARZY`**,
+`SCIEZKA_ELEMENTY`, `FOLDER_UPLOAD`, `FOLDER_WYNIKI`. Pod Dockera:
+**`DEBUG=false`**, `HOST=0.0.0.0`, port z env; ścieżki na wolumeny
+(dwa osobne wolumeny CIFS dla dwóch baz).
 
 ## Wdrożenie na Docker/Ubuntu (plan)
 
@@ -94,8 +96,9 @@ core/             # logika pipeline (opis w ../CLAUDE.md)
 templates/        # index, wynik, wgranie, wgranie_komentarzy, blad — używają url_for
 static/styl.css   # ciemny styl (teal #14b8a6, zero border-radius, bez CDN)
 dane/elementy1.xlsx   # baza elementów (wymagany wsad)
-baza/             # OBIE bazy: baza_sposobu_giecia*.xlsx i baza_komentarzy*.xlsx
-                  # (seed + wgrania); backupy/ pomijane w czytaniu
+baza/             # baza sposobu gięcia (baza_sposobu_giecia*.xlsx); backupy/ pomijane
+baza_komentarzy/  # baza podpowiedzi (baza_komentarzy*.xlsx) — OSOBNY katalog,
+                  # patrz baza_komentarzy/README.md (dlaczego nie razem)
 uploads/ wyniki/  # runtime (ignorowane w git)
 ```
 

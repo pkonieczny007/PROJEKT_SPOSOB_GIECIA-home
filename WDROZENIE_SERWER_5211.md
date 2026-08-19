@@ -36,33 +36,27 @@ Użytkownik wprost prosi: **funkcja „Scal bazę" ma zostać zachowana.**
 
 ---
 
-## ⚠️ RYZYKO DO SPRAWDZENIA ZANIM COKOLWIEK URUCHOMISZ
+## Rozdzielone katalogi baz — „Scal bazę" jest bezpieczne
 
-Nowa baza podpowiedzi (`baza_komentarzy.xlsx`) leży **w tym samym katalogu**
-co baza gięcia, na QNAP. Jeżeli „Scal bazę" wybiera pliki **globem typu
-`*.xlsx`**, a nie po prefiksie `baza_sposobu_giecia`, to jego kliknięcie
-**wciągnie bazę podpowiedzi do bazy gięcia i przeniesie ją do `backupy/`** —
-czyli zniszczy nową funkcjonalność.
+Baza podpowiedzi ma **własny katalog** na QNAP, obok bazy gięcia:
 
-**Zrób to najpierw** (odczyt, nic nie zmienia):
-
-```bash
-docker compose exec giecie sh -lc 'grep -rn "scal" /app/aplikacja/app.py | head -30'
-docker compose exec giecie sh -lc 'grep -rn "glob\|iterdir\|startswith\|PREFIKS" /app/aplikacja/core/*.py | grep -i "xlsx\|prefiks\|baza"'
+```
+//192.168.13.6/baza/.data/sql_data/data/baza_giecia      <- baza sposobu gięcia (bez zmian)
+//192.168.13.6/baza/.data/sql_data/data/baza_komentarzy  <- NOWY katalog: baza podpowiedzi + backupy/
 ```
 
-Ustal, po czym funkcja wybiera pliki:
+Początkowo obie bazy leżały razem, co było ryzykowne: „Scal bazę" przegląda
+katalog bazy gięcia, scala z niego pliki i odkłada resztę do `backupy/` —
+plik `baza_komentarzy*.xlsx` mógł tam zostać wciągnięty albo zarchiwizowany.
+**Problem został usunięty u źródła przez rozdzielenie katalogów**, a nie przez
+liczenie na to, że filtr nazw działa poprawnie. Nie trzeba już niczego
+sprawdzać w kodzie „Scal bazę" ani go zmieniać — po prostu nie ma dostępu
+do drugiej bazy.
 
-- wybiera po **prefiksie `baza_sposobu_giecia`** → bezpieczne, `baza_komentarzy.xlsx`
-  jest pomijana. Nic nie zmieniaj, tylko odnotuj w raporcie dla użytkownika.
-- wybiera **wszystkie `*.xlsx`** z katalogu → **napraw to zanim wdrożysz nową
-  wersję**: zawęź wybór do `PREFIKS_BAZY` z `core/baza.py`
-  (`znajdz_pliki_bazy()` robi dokładnie to, co trzeba). Zgłoś to użytkownikowi
-  jako znalezioną usterkę — bez poprawki nowa baza zostanie skasowana przy
-  pierwszym kliknięciu.
-
-> Dopóki to nie jest sprawdzone, **poproś użytkownika, żeby nie klikał
-> „Scal bazę" na 5210** — `baza_komentarzy.xlsx` już tam leży.
+Konsekwencja dla Ciebie: w `docker-compose.yml` jest teraz **drugi wolumen
+CIFS** (`qnap_baza_komentarzy` → `/mnt/baza_komentarzy`) i zmienna
+`KATALOG_BAZY_KOMENTARZY=/mnt/baza_komentarzy`. Dane logowania do QNAP są te
+same, więc `.env` nie wymaga nowych pól.
 
 ---
 
@@ -88,6 +82,7 @@ domyślną i zachowuje się jak dotąd.
 | serwer | `192.168.13.185`, użytkownik `administrator` |
 | katalog projektów | `/home/administrator/Dokumenty/` (**potwierdź**) |
 | `KATALOG_BAZY` w kontenerze | `/mnt/baza_giecia` (wolumen CIFS z QNAP) — potwierdzone na stronie głównej |
+| `KATALOG_BAZY_KOMENTARZY` | `/mnt/baza_komentarzy` (NOWY, drugi wolumen CIFS) |
 | baza elementów | `/app/aplikacja/dane/elementy1.xlsx` |
 | QNAP | `192.168.13.6`, udział `baza`, podfolder `.data/sql_data/data/baza_giecia` |
 
@@ -100,18 +95,19 @@ docker ps --format '{{.Names}}\t{{.Ports}}\t{{.Image}}'
 
 ## Baza danych — NIC nie kopiujesz
 
-Baza podpowiedzi jest **już na QNAP**, obok bazy gięcia:
+Baza podpowiedzi jest **już na QNAP**, we własnym katalogu:
 
 ```
-//192.168.13.6/baza/.data/sql_data/data/baza_giecia/baza_komentarzy.xlsx   (~360 KB, 6332 pozycji)
+//192.168.13.6/baza/.data/sql_data/data/baza_komentarzy/baza_komentarzy.xlsx   (~360 KB, 6332 pozycji)
+//192.168.13.6/baza/.data/sql_data/data/baza_komentarzy/backupy/               (pusty, na przyszłe backupy)
 ```
 
-Aplikacja czyta z jednego katalogu dwa niezależne zestawy plików, rozróżniane
-prefiksem nazwy: `baza_sposobu_giecia*` i `baza_komentarzy*`. Montowanie CIFS,
-`.env` z danymi QNAP i `KATALOG_BAZY` **zostają bez zmian**.
+Dane logowania do QNAP w `.env` **zostają bez zmian** — to ten sam udział
+`baza`, tylko inny podfolder. Jedyne, co dochodzi, to drugi wolumen CIFS
+w `docker-compose.yml` (jest już w wersji z QNAP).
 
-Stara wersja na 5210 tej bazy nie widzi (nie zna prefiksu) — dlatego postawienie
-nowej instancji jest dla niej obojętne.
+Stara wersja na 5210 o tym katalogu nie wie — dlatego postawienie nowej
+instancji jest dla niej całkowicie obojętne.
 
 ---
 
@@ -183,10 +179,17 @@ plików `baza_komentarzy*`.
 **`aplikacja/templates/wynik.html`** — dodaj sekcję „Podpowiedzi: komentarze /
 INFO / KOOP".
 
-**`docker-compose.yml`** — zamień na stałe wpisaną nazwę na
-`${NAZWA_PROJEKTU:-aplikacja-giecie}` w `name:`, `image:` i `container_name:`.
+**`docker-compose.yml`** — dwie zmiany:
+1. nazwa projektu jako zmienna: `${NAZWA_PROJEKTU:-aplikacja-giecie}`
+   w `name:`, `image:` i `container_name:`,
+2. **drugi wolumen CIFS dla bazy podpowiedzi** — dodaj do `volumes:` usługi
+   `qnap_baza_komentarzy:/mnt/baza_komentarzy`, do `environment:`
+   `KATALOG_BAZY_KOMENTARZY=/mnt/baza_komentarzy`, a na dole definicję
+   wolumenu wskazującą `//${QNAP_IP}/baza/.data/sql_data/data/baza_komentarzy`
+   (skopiuj blok `qnap_baza_giecia` i podmień ostatni człon ścieżki).
+
 Jeśli serwerowy compose różni się od tego z QNAP czymś więcej — **zachowaj
-wersję serwerową** i wprowadź tylko tę jedną zmianę.
+wersję serwerową** i wprowadź tylko te dwie zmiany.
 
 > ⚠️ **Twarda zależność — najczęstsza przyczyna „aplikacja nie wstaje":**
 > `core/wgrywanie_komentarzy.py` importuje `tworzenie_bazy/buduj_baze_komentarzy.py`
@@ -239,12 +242,15 @@ docker compose logs -f giecie      # do pierwszego czystego startu
    ```bash
    curl -s http://localhost:5211/ | grep -c 'scal-baze'     # ma być >= 1
    ```
-4. **Widzi obie bazy:**
+4. **Widzi obie bazy — z DWÓCH osobnych katalogów:**
    ```bash
    curl -s http://localhost:5211/ | grep -o 'baza_[a-z_]*\.xlsx' | sort -u
+   docker compose exec giecie ls -la /mnt/baza_giecia /mnt/baza_komentarzy
    ```
-   Muszą być i `baza_sposobu_giecia*`, i `baza_komentarzy.xlsx`. Gdy brakuje tej
-   drugiej: `docker compose exec giecie ls -la /mnt/baza_giecia`.
+   Muszą być i `baza_sposobu_giecia*`, i `baza_komentarzy.xlsx`. Gdy brakuje
+   tej drugiej, najczęstsza przyczyna to niezamontowany drugi wolumen CIFS
+   (`/mnt/baza_komentarzy` pusty) — sprawdź `docker compose logs giecie`
+   i `dmesg | tail`.
 5. **Analiza działa:** wgraj przez UI wykaz `.xlsx/.xlsm`. W raporcie ma być
    sekcja „Podpowiedzi: komentarze / INFO / KOOP" z niezerowymi liczbami,
    a w pobranym pliku 4 nowe kolumny: `propozycja komentarze dla technologów`,
@@ -308,3 +314,5 @@ stara wersja po prostu ignoruje `baza_komentarzy*.xlsx`.
   kolumn wymagany przez moduł WGRAJ DO BAZY.
 - Nie kopiować bazy podpowiedzi na dysk serwera — ma zostać na QNAP, żeby obie
   instancje i przyszłe wgrania widziały jeden komplet danych.
+- **Nie łączyć z powrotem katalogów obu baz** — rozdzielenie jest jedyną
+  rzeczą, która chroni bazę podpowiedzi przed funkcją „Scal bazę".

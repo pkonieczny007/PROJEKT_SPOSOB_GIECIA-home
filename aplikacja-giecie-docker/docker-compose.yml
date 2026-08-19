@@ -23,11 +23,15 @@ services:
       - DEBUG=${DEBUG:-false}
       - HOST=0.0.0.0
       - PORT=5210
-      # Baza sposobu gięcia = zamontowany udział QNAP (patrz volumes niżej).
+      # Obie bazy = zamontowane udziały QNAP (patrz volumes niżej).
+      # ODDZIELNE katalogi — scalanie bazy gięcia nie może dotknąć podpowiedzi.
       - KATALOG_BAZY=/mnt/baza_giecia
+      - KATALOG_BAZY_KOMENTARZY=/mnt/baza_komentarzy
     volumes:
       # Baza sposobu gięcia (QNAP, CIFS) — read-write (WGRAJ DO BAZY zapisuje).
       - qnap_baza_giecia:/mnt/baza_giecia
+      # Baza podpowiedzi komentarzy (QNAP, CIFS) — też read-write.
+      - qnap_baza_komentarzy:/mnt/baza_komentarzy
       # Baza elementów (elementy1.xlsx) — lokalnie, podmienialna bez przebudowy.
       - ./data/dane:/app/aplikacja/dane
       # Wgrane wykazy i wyniki analizy — lokalnie.
@@ -50,4 +54,15 @@ volumes:
     driver_opts:
       type: cifs
       device: "//${QNAP_IP}/baza/.data/sql_data/data/baza_giecia"
+      o: "username=${QNAP_USERNAME},password=${QNAP_PASSWORD},vers=${SMB_VERS:-3.0},iocharset=utf8,uid=0,gid=0,file_mode=0664,dir_mode=0775"
+
+  # Baza podpowiedzi (komentarze/INFO/KOOP) — OSOBNY katalog na tym samym
+  # udziale. Rozdzielenie jest celowe: funkcja „Scal bazę" przegląda katalog
+  # bazy gięcia, więc trzymanie tam pliku baza_komentarzy*.xlsx groziło
+  # wciągnięciem go do scalania albo odłożeniem do backupy/.
+  qnap_baza_komentarzy:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: "//${QNAP_IP}/baza/.data/sql_data/data/baza_komentarzy"
       o: "username=${QNAP_USERNAME},password=${QNAP_PASSWORD},vers=${SMB_VERS:-3.0},iocharset=utf8,uid=0,gid=0,file_mode=0664,dir_mode=0775"

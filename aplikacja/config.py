@@ -59,6 +59,18 @@ KATALOG_BAZY = _srodowisko_sciezka(
     KATALOG_APLIKACJI / "baza",
 )
 FOLDER_BACKUPY = KATALOG_BAZY / "backupy"
+
+# Baza podpowiedzi (komentarze / INFO / KOOP) ma WŁASNY katalog — celowo
+# rozdzielony od bazy sposobu gięcia. Trzymanie obu w jednym katalogu było
+# ryzykowne: funkcja „Scal bazę" przegląda katalog bazy gięcia i mogłaby
+# wciągnąć plik baza_komentarzy*.xlsx do scalania albo odłożyć go do backupy/.
+# Układ jest analogiczny do bazy gięcia: pliki baza_komentarzy*.xlsx na wierzchu,
+# podfolder backupy/ pomijany przy czytaniu.
+KATALOG_BAZY_KOMENTARZY = _srodowisko_sciezka(
+    "KATALOG_BAZY_KOMENTARZY",
+    KATALOG_APLIKACJI / "baza_komentarzy",
+)
+FOLDER_BACKUPY_KOMENTARZY = KATALOG_BAZY_KOMENTARZY / "backupy"
 SCIEZKA_ELEMENTY = _srodowisko_sciezka(
     "SCIEZKA_ELEMENTY",
     KATALOG_APLIKACJI / "dane" / "elementy1.xlsx",

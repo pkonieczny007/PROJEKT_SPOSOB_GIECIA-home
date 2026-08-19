@@ -27,6 +27,9 @@ DOMYSLNE_ELEMENTY = KATALOG_APLIKACJI / "dane" / "elementy1.xlsx"
 # z jego wierzchu (podfoldery = backupy, pomijane). Można też wskazać
 # pojedynczy plik — wczytaj_baze przyjmuje jedno i drugie.
 DOMYSLNA_BAZA = KATALOG_APLIKACJI / "baza"
+# Baza podpowiedzi ma WŁASNY katalog (nie miesza się z bazą gięcia — patrz
+# config.py). Też może być katalogiem albo pojedynczym plikiem.
+DOMYSLNA_BAZA_KOMENTARZY = KATALOG_APLIKACJI / "baza_komentarzy"
 
 
 def _utrwal_wartosci_formul(sciezka, ws):
@@ -58,14 +61,20 @@ def _utrwal_wartosci_formul(sciezka, ws):
 
 
 def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
-                    sciezka_elementy=None, sciezka_bazy=None):
+                    sciezka_elementy=None, sciezka_bazy=None,
+                    sciezka_bazy_komentarzy=None):
     """Pełna analiza: ZAKUPY -> propozycje -> kontekst złożeń -> prawe/lewe
-    -> baza sposobu gięcia. Zwraca raport (dict) dla UI."""
+    -> baza sposobu gięcia -> podpowiedzi komentarzy. Zwraca raport (dict).
+
+    `sciezka_bazy` i `sciezka_bazy_komentarzy` to DWA ODDZIELNE katalogi —
+    każda baza mieszka u siebie."""
     start = time.time()
     wejscie = Path(sciezka_wejsciowa)
     wynik = Path(sciezka_wynikowa)
     sciezka_elementy = Path(sciezka_elementy or DOMYSLNE_ELEMENTY)
     sciezka_bazy = Path(sciezka_bazy or DOMYSLNA_BAZA)
+    sciezka_bazy_komentarzy = Path(sciezka_bazy_komentarzy
+                                   or DOMYSLNA_BAZA_KOMENTARZY)
     uwagi = []
 
     wynik.parent.mkdir(parents=True, exist_ok=True)
@@ -187,10 +196,14 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
         pl_wielopozycyjne=st_pl["wielopozycyjne"])
 
     # KROK 7: podpowiedzi KOMENTARZ / INFO / KOOP z drugiej bazy
-    # (baza_komentarzy*.xlsx w tym samym katalogu; klucz to sama Nazwa,
+    # (baza_komentarzy*.xlsx we WŁASNYM katalogu; klucz to sama Nazwa,
     # dotyczy WSZYSTKICH wierszy z Zeinr, nie tylko blach)
-    pliki_podpowiedzi = (m_podpowiedzi.znajdz_pliki_bazy(sciezka_bazy)
-                         if sciezka_bazy.is_dir() else [])
+    if sciezka_bazy_komentarzy.is_dir():
+        pliki_podpowiedzi = m_podpowiedzi.znajdz_pliki_bazy(sciezka_bazy_komentarzy)
+    elif sciezka_bazy_komentarzy.exists():
+        pliki_podpowiedzi = [sciezka_bazy_komentarzy]
+    else:
+        pliki_podpowiedzi = []
     if pliki_podpowiedzi:
         baza_podpowiedzi = m_podpowiedzi.wczytaj_bazy(pliki_podpowiedzi)
         uwagi.append(f"Baza podpowiedzi: {len(baza_podpowiedzi)} kluczy z plików: "
@@ -204,8 +217,9 @@ def przetworz_wykaz(sciezka_wejsciowa, sciezka_wynikowa,
                           "koop": 0, "flagi_usuwana": 0, "rozbieznosci": 0,
                           "bez_trafienia": 0}
         uwagi.append(f"Brak plików bazy podpowiedzi "
-                     f"({m_podpowiedzi.PREFIKS_BAZY}*.xlsx w {sciezka_bazy}) — "
-                     "kolumny propozycji komentarzy zostały puste.")
+                     f"({m_podpowiedzi.PREFIKS_BAZY}*.xlsx w "
+                     f"{sciezka_bazy_komentarzy}) — kolumny propozycji "
+                     "komentarzy zostały puste.")
 
     wb.save(wynik)
 

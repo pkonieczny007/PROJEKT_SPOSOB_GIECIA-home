@@ -93,7 +93,7 @@
           </tr>
           <tr>
             <td>Baza podpowiedzi (komentarze / INFO / KOOP)</td>
-            <td class="sciezka">{{ katalog_bazy }}</td>
+            <td class="sciezka">{{ katalog_bazy_komentarzy }}</td>
             <td>
               {% if pliki_bazy_komentarzy %}
                 <span class="wskaznik ok">● {{ pliki_bazy_komentarzy | length }} plik(ów)</span>
@@ -130,11 +130,13 @@
       {% if pliki_bazy_komentarzy %}
       <p class="pomoc">
         Baza podpowiedzi to pliki <strong>baza_komentarzy*.xlsx/.xlsm</strong>
-        z tego samego katalogu (klucz: sama <strong>Nazwa</strong> = Zeinr_pPosn):
+        z <strong>osobnego katalogu</strong> (klucz: sama <strong>Nazwa</strong>
+        = Zeinr_pPosn). Katalogi są rozdzielone celowo — scalanie bazy gięcia
+        nie ma prawa dotknąć bazy podpowiedzi. Kliknij, aby pobrać:
       </p>
       <ul class="pliki-bazy">
         {% for nazwa in pliki_bazy_komentarzy %}
-          <li><a href="{{ url_for('pobierz_baze', nazwa=nazwa) }}" download>{{ nazwa }}</a></li>
+          <li><a href="{{ url_for('pobierz_baze_komentarzy', nazwa=nazwa) }}" download>{{ nazwa }}</a></li>
         {% endfor %}
       </ul>
       {% endif %}
